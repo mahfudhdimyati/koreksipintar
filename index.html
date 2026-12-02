@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+html_content = '''<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
@@ -47,6 +47,13 @@
         <button type="button" onclick="simpanProfilGuru()" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl shadow-lg text-sm transition mt-2 cursor-pointer">
           Masuk ke Aplikasi →
         </button>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 text-center">
+        <p class="text-[11px] text-slate-400">
+          Dikembangkan oleh <span class="font-semibold text-slate-600">Mahfudh, S.Pd.I</span><br />
+          <a href="https://wa.me/6285640104020" target="_blank" class="text-blue-600 hover:underline font-medium">WA: 0856 4010 4020</a>
+        </p>
       </div>
     </div>
   </div>
@@ -551,6 +558,11 @@
         <p class="text-[11px] text-slate-500 leading-relaxed">
           Dapatkan API Key gratis di <a href="https://aistudio.google.com/apikey" target="_blank" class="text-blue-600 underline font-medium">Google AI Studio</a>. Key disimpan aman hanya di browser HP Anda.
         </p>
+
+        <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span>Pengembang: <strong class="text-slate-700">Mahfudh, S.Pd.I</strong></span>
+          <a href="https://wa.me/6285640104020" target="_blank" class="text-emerald-700 font-semibold hover:underline">WA: 0856 4010 4020</a>
+        </div>
       </div>
 
       <div class="flex justify-end gap-2 pt-2">
@@ -2515,4 +2527,10 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
     }
   </script>
 </body>
-</html>
+</html>'''
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+lines = html_content.splitlines()
+print(f"File index.html berhasil dibuat! Total baris: {len(lines)}")
