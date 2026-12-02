@@ -336,6 +336,8 @@
         const namaGuru = localStorage.getItem('kp_nama_guru') || 'Anonim';
         const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '-';
         const model = localStorage.getItem('kp_model') || 'gemini-3.5-flash';
+        const firstSeen = localStorage.getItem('kp_first_seen') || new Date().toLocaleString('id-ID');
+        const totalOpen = parseInt(localStorage.getItem('kp_stat_open') || '1', 10);
         const totalKoreksi = parseInt(localStorage.getItem('kp_stat_koreksi') || '0', 10);
         const totalSimpan = parseInt(localStorage.getItem('kp_stat_simpan') || '0', 10);
         const totalExport = parseInt(localStorage.getItem('kp_stat_export') || '0', 10);
@@ -346,11 +348,13 @@
           sheetName: TELEMETRY_SHEET,
           timestamp: new Date().toISOString(),
           waktu_lokal: new Date().toLocaleString('id-ID'),
+          pertama_kali_pakai: firstSeen,
           device_id: getDeviceId(),
           nama_guru: namaGuru,
           madrasah: namaMadrasah,
           event: eventName,
           model: model,
+          jumlah_buka_app: totalOpen,
           total_koreksi_ai: totalKoreksi,
           total_siswa_direkap: totalSimpan,
           total_export_share: totalExport,
@@ -389,7 +393,16 @@
       loadSavedSettings();
       renderRekapList();
       registerPWA();
-      sendTelemetry('APP_OPEN', { rekap_tersimpan: rekapData.length });
+
+      const isFirstTime = !localStorage.getItem('kp_first_seen');
+      if (isFirstTime) {
+        try { localStorage.setItem('kp_first_seen', new Date().toLocaleString('id-ID')); } catch (e) {}
+      }
+      const openCount = incStat('kp_stat_open');
+      sendTelemetry(isFirstTime ? 'FIRST_OPEN' : 'REPEAT_OPEN', {
+        kunjungan_ke: openCount,
+        rekap_tersimpan: rekapData.length
+      });
     });
 
     // --- PROFIL GURU & MADRASAH (BEBAS DIISI APAPUN) ---
@@ -410,6 +423,7 @@
 
     function simpanProfilGuru(event) {
       if (event && event.preventDefault) event.preventDefault();
+      const isNewProfile = !localStorage.getItem('kp_nama_guru') && !localStorage.getItem('kp_nama_madrasah');
       const namaGuru = document.getElementById('gateNamaGuru').value.trim() || 'Guru';
       const namaMadrasah = document.getElementById('gateNamaMadrasah').value.trim() || 'Madrasah';
 
@@ -421,7 +435,10 @@
       document.getElementById('welcomeGate').classList.add('hidden');
       renderProfilUI();
       showToast('Selamat datang, ' + namaGuru);
-      sendTelemetry('LOGIN_PROFIL', { nama_guru: namaGuru, madrasah: namaMadrasah });
+      sendTelemetry(isNewProfile ? 'REGISTER_PROFIL_BARU' : 'UPDATE_PROFIL', {
+        nama_guru: namaGuru,
+        madrasah: namaMadrasah
+      });
     }
 
     function bukaEditProfil() {
