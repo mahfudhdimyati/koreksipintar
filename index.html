@@ -370,7 +370,14 @@
 
             <div class="space-y-1.5">
                 <label for="input-gemini-apikey" class="text-xs font-bold text-slate-700">API Key Google AI Studio</label>
-                <input type="password" id="input-gemini-apikey" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 select-text">
+                <div class="flex gap-2">
+                    <input type="password" id="input-gemini-apikey" oninput="resetStatusTesApiKey()" placeholder="AIzaSy..." class="flex-1 min-w-0 px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 select-text">
+                    <button type="button" id="btn-tes-apikey" onclick="tesKoneksiApiKey()" class="shrink-0 px-3.5 py-2.5 bg-amber-500 active:bg-amber-600 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs">
+                        <i data-lucide="wifi" class="w-4 h-4"></i>
+                        <span id="label-tes-apikey">Tes Key</span>
+                    </button>
+                </div>
+                <div id="status-tes-apikey" class="hidden p-2.5 rounded-xl text-xs font-semibold flex items-start gap-2"></div>
             </div>
 
             <div class="p-3 rounded-xl bg-blue-50 border border-blue-100 text-[11px] text-blue-800 space-y-1">
@@ -600,11 +607,68 @@
 
         function bukaModalApiKey() {
             document.getElementById('input-gemini-apikey').value = getStoredApiKey();
+            resetStatusTesApiKey();
             document.getElementById('modal-apikey').classList.remove('hidden');
         }
 
         function tutupModalApiKey() {
             document.getElementById('modal-apikey').classList.add('hidden');
+        }
+
+        function resetStatusTesApiKey() {
+            const box = document.getElementById('status-tes-apikey');
+            if (box) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+            }
+        }
+
+        async function tesKoneksiApiKey() {
+            const key = document.getElementById('input-gemini-apikey').value.trim();
+            const statusBox = document.getElementById('status-tes-apikey');
+            const btnTes = document.getElementById('btn-tes-apikey');
+            const lblTes = document.getElementById('label-tes-apikey');
+
+            if (!key) {
+                statusBox.className = 'p-2.5 rounded-xl text-xs font-semibold flex items-start gap-2 bg-amber-50 text-amber-800 border border-amber-200';
+                statusBox.innerHTML = '<span>⚠️ Masukkan kode API Key terlebih dahulu sebelum mengetes.</span>';
+                statusBox.classList.remove('hidden');
+                return;
+            }
+
+            btnTes.disabled = true;
+            lblTes.textContent = 'Menguji...';
+            statusBox.className = 'p-2.5 rounded-xl text-xs font-semibold flex items-start gap-2 bg-slate-100 text-slate-600 border border-slate-200';
+            statusBox.innerHTML = '<span>⏳ Menghubungi server Gemini AI...</span>';
+            statusBox.classList.remove('hidden');
+
+            try {
+                const testUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+                const res = await fetch(testUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ role: 'user', parts: [{ text: 'Balas dengan satu kata: OK' }] }],
+                        generationConfig: { maxOutputTokens: 5 }
+                    })
+                });
+
+                if (res.ok) {
+                    statusBox.className = 'p-2.5 rounded-xl text-xs font-semibold flex items-start gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200';
+                    statusBox.innerHTML = '<span>✅ API Key VALID & aktif! Silakan tekan "Simpan API Key".</span>';
+                } else {
+                    const errJson = await res.json().catch(() => ({}));
+                    const pesanError = errJson.error?.message || `Kode error HTTP ${res.status}`;
+                    statusBox.className = 'p-2.5 rounded-xl text-xs font-semibold flex items-start gap-2 bg-rose-50 text-rose-800 border border-rose-200';
+                    statusBox.innerHTML = `<span>❌ API Key tidak valid atau ditolak: ${escapeHtml(pesanError)}</span>`;
+                }
+            } catch (err) {
+                statusBox.className = 'p-2.5 rounded-xl text-xs font-semibold flex items-start gap-2 bg-rose-50 text-rose-800 border border-rose-200';
+                statusBox.innerHTML = '<span>❌ Gagal terhubung ke internet. Periksa koneksi HP Anda.</span>';
+            } finally {
+                btnTes.disabled = false;
+                lblTes.textContent = 'Tes Key';
+            }
         }
 
         function simpanApiKey() {
