@@ -25,16 +25,51 @@
 </head>
 <body class="bg-slate-50 text-slate-800 pb-24">
 
+  <!-- LAYAR AWAL: PROFIL GURU & MADRASAH -->
+  <div id="welcomeGate" class="fixed inset-0 z-50 bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 my-auto">
+      <div class="text-center space-y-2">
+        <img src="./icon.png" onerror="this.style.display='none'" alt="Logo" class="w-16 h-16 mx-auto rounded-2xl shadow-md object-cover bg-blue-50 p-1" />
+        <h1 class="text-xl font-extrabold text-slate-800">Koreksi Pintar</h1>
+        <p class="text-xs text-slate-500">Lengkapi identitas pengajar & madrasah sebelum memulai koreksi</p>
+      </div>
+
+      <form id="formProfilGuru" onsubmit="simpanProfilGuru(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Guru <span class="text-rose-500">*</span></label>
+          <input id="gateNamaGuru" type="text" required placeholder="Contoh: Ahmad Fauzi, S.Pd." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Madrasah / Sekolah <span class="text-rose-500">*</span></label>
+          <input id="gateNamaMadrasah" type="text" required placeholder="Contoh: MTs Negeri 1 Semarang" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mata Pelajaran / Kelas (Opsional)</label>
+          <input id="gateMapelKelas" type="text" placeholder="Contoh: IPA - Kelas VIII A" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl shadow-lg text-sm transition mt-2">
+          Masuk ke Aplikasi →
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- HEADER -->
-  <header class="sticky top-0 z-30 bg-blue-600 text-white shadow-md px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <img src="./icon.png" onerror="this.style.display='none'" alt="Logo" class="w-8 h-8 rounded-lg bg-white p-0.5 object-cover" />
-      <div>
-        <h1 class="font-bold text-base leading-tight">Koreksi Pintar</h1>
-        <p id="headerModelBadge" class="text-[11px] text-blue-100">Model: Gemini 3.5 Flash</p>
+  <header class="sticky top-0 z-30 bg-blue-600 text-white shadow-md px-4 py-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <img src="./icon.png" onerror="this.style.display='none'" alt="Logo" class="w-9 h-9 rounded-xl bg-white p-0.5 object-cover shrink-0" />
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h1 id="headerNamaGuru" class="font-bold text-sm leading-tight truncate">Koreksi Pintar</h1>
+          <button onclick="bukaEditProfil()" class="text-[10px] bg-blue-500/70 hover:bg-blue-500 px-1.5 py-0.5 rounded text-blue-50 shrink-0" title="Ubah Profil Guru & Madrasah">Edit</button>
+        </div>
+        <p id="headerNamaMadrasah" class="text-[11px] text-blue-100 truncate">Madrasah • Gemini 3.5 Flash</p>
       </div>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1.5 shrink-0">
       <button id="btnInstallApp" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow">
         Instal App
       </button>
@@ -195,6 +230,15 @@
     <!-- TAB 4: REKAP NILAI -->
     <section id="tab-rekap" class="tab-content space-y-4">
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <!-- Info Identitas Guru & Madrasah di Rekap -->
+        <div class="bg-blue-50/80 border border-blue-100 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="text-xs space-y-0.5 min-w-0">
+            <p class="font-bold text-slate-800 truncate" id="rekapInfoMadrasah">-</p>
+            <p class="text-slate-600 truncate" id="rekapInfoGuru">Guru: -</p>
+          </div>
+          <button onclick="bukaEditProfil()" class="text-[11px] text-blue-600 font-semibold hover:underline shrink-0">Ubah</button>
+        </div>
+
         <div class="flex items-center justify-between">
           <h2 class="font-bold text-sm text-slate-700">Daftar Nilai Siswa (<span id="rekapCount">0</span>)</h2>
           <button onclick="hapusSemuaRekap()" class="text-xs text-rose-600 hover:underline">Reset Rekap</button>
@@ -283,7 +327,7 @@
 
   <script>
     // --- STATE APLIKASI ---
-    let photos = []; // Array base64 JPEG
+    let photos = [];
     let currentHasil = null;
     let rekapData = JSON.parse(localStorage.getItem('kp_rekap') || '[]');
     let mediaStream = null;
@@ -293,10 +337,72 @@
 
     // --- INISIALISASI ---
     window.addEventListener('DOMContentLoaded', () => {
+      cekProfilGuru();
       loadSavedSettings();
       renderRekapList();
       registerPWA();
     });
+
+    // --- PROFIL GURU & MADRASAH ---
+    function cekProfilGuru() {
+      const namaGuru = localStorage.getItem('kp_nama_guru') || '';
+      const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '';
+      const mapelKelas = localStorage.getItem('kp_mapel_kelas') || '';
+
+      document.getElementById('gateNamaGuru').value = namaGuru;
+      document.getElementById('gateNamaMadrasah').value = namaMadrasah;
+      document.getElementById('gateMapelKelas').value = mapelKelas;
+
+      if (namaGuru && namaMadrasah) {
+        document.getElementById('welcomeGate').classList.add('hidden');
+        renderProfilUI();
+      } else {
+        document.getElementById('welcomeGate').classList.remove('hidden');
+      }
+    }
+
+    function simpanProfilGuru(event) {
+      event.preventDefault();
+      const namaGuru = document.getElementById('gateNamaGuru').value.trim();
+      const namaMadrasah = document.getElementById('gateNamaMadrasah').value.trim();
+      const mapelKelas = document.getElementById('gateMapelKelas').value.trim();
+
+      if (!namaGuru || !namaMadrasah) {
+        showToast('Nama Guru dan Madrasah wajib diisi');
+        return;
+      }
+
+      localStorage.setItem('kp_nama_guru', namaGuru);
+      localStorage.setItem('kp_nama_madrasah', namaMadrasah);
+      localStorage.setItem('kp_mapel_kelas', mapelKelas);
+
+      document.getElementById('welcomeGate').classList.add('hidden');
+      renderProfilUI();
+      showToast(`Selamat datang, ${namaGuru}`);
+    }
+
+    function bukaEditProfil() {
+      document.getElementById('gateNamaGuru').value = localStorage.getItem('kp_nama_guru') || '';
+      document.getElementById('gateNamaMadrasah').value = localStorage.getItem('kp_nama_madrasah') || '';
+      document.getElementById('gateMapelKelas').value = localStorage.getItem('kp_mapel_kelas') || '';
+      document.getElementById('welcomeGate').classList.remove('hidden');
+    }
+
+    function renderProfilUI() {
+      const namaGuru = localStorage.getItem('kp_nama_guru') || 'Guru';
+      const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || 'Madrasah';
+      const mapelKelas = localStorage.getItem('kp_mapel_kelas') || '';
+      const savedModel = localStorage.getItem('kp_model') || 'gemini-3.5-flash';
+      const modelLabel = savedModel === 'gemini-3.5-flash-lite' ? '3.5 Flash-Lite' : '3.5 Flash';
+
+      document.getElementById('headerNamaGuru').textContent = namaGuru;
+      document.getElementById('headerNamaMadrasah').textContent = `${namaMadrasah} • ${modelLabel}`;
+
+      document.getElementById('rekapInfoMadrasah').textContent = mapelKelas
+        ? `${namaMadrasah} (${mapelKelas})`
+        : namaMadrasah;
+      document.getElementById('rekapInfoGuru').textContent = `Guru Pengampu: ${namaGuru}`;
+    }
 
     function loadSavedSettings() {
       const savedKey = localStorage.getItem('kp_api_key') || '';
@@ -316,11 +422,8 @@
 
     function updateHeaderBadge(apiKey, model) {
       const dot = document.getElementById('apiStatusDot');
-      const badge = document.getElementById('headerModelBadge');
       dot.className = apiKey ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-amber-300';
-      badge.textContent = model === 'gemini-3.5-flash-lite'
-        ? 'Model: Gemini 3.5 Flash-Lite'
-        : 'Model: Gemini 3.5 Flash';
+      renderProfilUI();
     }
 
     function showToast(msg) {
@@ -351,7 +454,7 @@
       }
     }
 
-    // --- MODAL & TES API KEY (GEMINI 3.5 FLASH & 3.5 FLASH-LITE) ---
+    // --- MODAL & TES API KEY ---
     function openApiModal() {
       document.getElementById('apiTestFeedback').classList.add('hidden');
       document.getElementById('apiModal').classList.remove('hidden');
@@ -849,15 +952,28 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         showToast('Belum ada data untuk diunduh');
         return;
       }
-      let csv = 'No,Nama Siswa,Total Poin,Skor Maksimal,Nilai Akhir,Waktu\n';
+      const namaGuru = (localStorage.getItem('kp_nama_guru') || '-').replace(/"/g, '""');
+      const namaMadrasah = (localStorage.getItem('kp_nama_madrasah') || '-').replace(/"/g, '""');
+      const mapelKelas = (localStorage.getItem('kp_mapel_kelas') || '-').replace(/"/g, '""');
+
+      let csv = `Madrasah / Sekolah,"${namaMadrasah}"
+`;
+      csv += `Nama Guru,"${namaGuru}"
+`;
+      csv += `Mata Pelajaran / Kelas,"${mapelKelas}"
+
+`;
+      csv += 'No,Nama Siswa,Total Poin,Skor Maksimal,Nilai Akhir,Waktu
+';
       rekapData.forEach((r, i) => {
-        csv += `${i + 1},"${r.nama.replace(/"/g, '""')}",${r.skor},${r.maks},${r.nilai},${r.waktu}\n`;
+        csv += `${i + 1},"${r.nama.replace(/"/g, '""')}",${r.skor},${r.maks},${r.nilai},${r.waktu}
+`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Rekap_Nilai_Uraian_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `Rekap_Nilai_${namaMadrasah.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -867,9 +983,24 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         showToast('Belum ada data untuk dibagikan');
         return;
       }
-      let teks = `*REKAP NILAI URAIAN*\n\n`;
+      const namaGuru = localStorage.getItem('kp_nama_guru') || '-';
+      const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '-';
+      const mapelKelas = localStorage.getItem('kp_mapel_kelas') || '';
+
+      let teks = `*REKAP NILAI URAIAN*
+`;
+      teks += `Madrasah: *${namaMadrasah}*
+`;
+      teks += `Guru: ${namaGuru}
+`;
+      if (mapelKelas) teks += `Mapel/Kelas: ${mapelKelas}
+`;
+      teks += `
+`;
+
       rekapData.forEach((r, i) => {
-        teks += `${i + 1}. ${r.nama}: *${r.nilai}* (Poin ${r.skor}/${r.maks})\n`;
+        teks += `${i + 1}. ${r.nama}: *${r.nilai}* (Poin ${r.skor}/${r.maks})
+`;
       });
       window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, '_blank');
     }
