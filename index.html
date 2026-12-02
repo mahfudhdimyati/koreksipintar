@@ -49,7 +49,7 @@
     </div>
   </div>
 
-  <!-- HEADER (TANPA ICON, HANYA NAMA & MADRASAH) -->
+  <!-- HEADER -->
   <header class="sticky top-0 z-30 bg-blue-600 text-white shadow-md px-4 py-3 flex items-center justify-between gap-2">
     <div class="min-w-0">
       <div class="flex items-center gap-1.5">
@@ -119,10 +119,9 @@
       </div>
     </section>
 
-    <!-- TAB 2: SCAN KAMERA (TAMPILAN LEBAR PENUH + AI PENJERNIH GORESAN TULISAN) -->
+    <!-- TAB 2: SCAN KAMERA (TAMPILAN LEBAR PENUH + ANTREAN PARALEL CEPAT) -->
     <section id="tab-scan" class="tab-content space-y-4">
       <div class="bg-black rounded-2xl overflow-hidden shadow-md relative -mx-2 sm:mx-0">
-        <!-- Area Viewfinder Lebar Tanpa Bingkai Pemotong (Menampilkan Sensor Kamera Penuh) -->
         <div class="relative w-full aspect-[4/3] max-h-[65vh] bg-black flex items-center justify-center overflow-hidden">
           <video id="cameraFeed" autoplay playsinline class="w-full h-full object-contain bg-black"></video>
           <div id="cameraPlaceholder" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-300 text-xs p-6 text-center gap-3 bg-slate-900">
@@ -136,7 +135,6 @@
             </div>
           </div>
 
-          <!-- Kontrol Atas Kamera -->
           <div class="absolute top-3 left-3 right-3 flex justify-between items-center">
             <span class="bg-black/60 text-white text-[11px] px-2.5 py-1 rounded-full">Sudut Lebar Asli (Tanpa Potong)</span>
             <div class="flex gap-2">
@@ -146,7 +144,6 @@
           </div>
         </div>
 
-        <!-- Bar Kontrol Bawah: Kamera Bawaan HP (Luar Aplikasi), Jepret Langsung, & Galeri -->
         <div class="bg-slate-950 px-3 py-3 flex items-center justify-between gap-2">
           <label class="text-[11px] text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition px-3 py-2.5 rounded-xl cursor-pointer font-semibold text-center leading-tight">
             Kamera Bawaan HP
@@ -164,15 +161,26 @@
         </div>
       </div>
 
-      <!-- Antrean Multi-Foto & Penjernih Goresan -->
+      <!-- Antrean Multi-Foto & Input Nama Siswa Cepat -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="font-bold text-sm text-slate-700">Halaman Terjepret (<span id="photoCount">0</span>)</h3>
+          <h3 class="font-bold text-sm text-slate-700">Halaman Siswa Saat Ini (<span id="photoCount">0</span>)</h3>
           <button onclick="clearPhotos()" class="text-xs text-rose-600 font-semibold hover:underline">Hapus Semua</button>
         </div>
 
+        <!-- Kolom Isi Nama Siswa Cepat (Opsional, jika kosong AI otomatis baca dari kertas) -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+          <label class="block text-[11px] font-bold text-slate-700">Nama Siswa (Opsional — kosongkan agar dibaca otomatis dari foto)</label>
+          <div class="flex gap-2">
+            <input id="scanNamaSiswa" type="text" placeholder="Ketik nama siswa di sini..." class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="button" onclick="document.getElementById('scanNamaSiswa').focus()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl shrink-0">
+              Isi Nama
+            </button>
+          </div>
+        </div>
+
         <!-- Opsi Penjernih Otomatis Saat Jepret -->
-        <div class="bg-indigo-50/80 border border-indigo-100 rounded-xl p-2.5 space-y-2">
+        <div class="bg-indigo-50/80 border border-indigo-100 rounded-xl p-2.5">
           <label class="flex items-center justify-between gap-2 cursor-pointer">
             <span class="text-xs text-slate-700 leading-snug">
               <strong>Auto-Jernih Goresan:</strong> Perjelas tinta tipis/pensil &amp; ratakan bayangan kertas otomatis saat memotret.
@@ -185,14 +193,43 @@
           <p class="col-span-full text-center text-xs text-slate-400 py-5">Belum ada foto lembar jawaban.</p>
         </div>
 
-        <button id="btnProsesKoreksi" onclick="prosesKoreksiAI()" class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold py-3.5 rounded-xl shadow text-sm transition flex items-center justify-center gap-2">
-          <span>Proses Koreksi AI</span>
-        </button>
+        <!-- Tombol Aksi Paralel (Langsung Kirim ke Antrean Latar Belakang & Siap Scan Siswa Berikutnya) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button id="btnKirimLatar" onclick="kirimKeAntreanLatar(true)" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3.5 px-3 rounded-xl shadow text-xs transition flex items-center justify-center gap-1.5">
+            <span>Koreksi di Latar &amp; Scan Berikutnya →</span>
+          </button>
+          <button id="btnProsesKoreksi" onclick="kirimKeAntreanLatar(false)" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3.5 px-3 rounded-xl shadow text-xs transition flex items-center justify-center gap-1.5">
+            <span>Koreksi &amp; Lihat Hasil</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- MONITOR ANTREAN PROSES AI DI LATAR BELAKANG -->
+      <div id="bgQueueCard" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-blue-200 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="bgPulseDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+            <h3 class="font-bold text-xs text-slate-800">Antrean Koreksi Latar (<span id="bgQueueCount">0</span>)</h3>
+          </div>
+          <button onclick="switchTab('hasil')" class="text-[11px] font-semibold text-blue-600 hover:underline">Buka Daftar Hasil →</button>
+        </div>
+        <div id="bgQueueList" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
       </div>
     </section>
 
-    <!-- TAB 3: HASIL KOREKSI -->
+    <!-- TAB 3: HASIL KOREKSI (MENDUKUNG BANYAK SISWA DARI ANTREAN PARALEL) -->
     <section id="tab-hasil" class="tab-content space-y-4">
+      <!-- Bar Pemilih Siswa Jika Ada Beberapa Hasil dari Antrean Paralel -->
+      <div id="hasilBatchBar" class="hidden bg-white rounded-2xl p-3 shadow-sm border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">Hasil Terkoreksi (<span id="hasilBatchCount">0</span> Siswa)</span>
+          <button onclick="simpanSemuaBatchKeRekap()" class="text-[11px] bg-blue-600 hover:bg-blue-700 text-white font-semibold px-2.5 py-1 rounded-lg">
+            Simpan Semua ke Rekap
+          </button>
+        </div>
+        <div id="hasilBatchPills" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+      </div>
+
       <div id="hasilEmpty" class="bg-white rounded-2xl p-8 text-center border border-slate-200 space-y-2">
         <p class="font-semibold text-slate-600 text-sm">Belum ada hasil koreksi</p>
         <p class="text-xs text-slate-400">Silakan isi kunci jawaban dan scan lembar jawaban siswa terlebih dahulu.</p>
@@ -204,7 +241,7 @@
           <div class="flex items-center justify-between gap-2">
             <div class="flex-1">
               <label class="text-[11px] text-slate-500 block">Nama Siswa</label>
-              <input id="hasilNamaSiswa" type="text" class="font-bold text-base text-slate-800 border-b border-slate-300 focus:border-blue-600 focus:outline-none w-full py-0.5" />
+              <input id="hasilNamaSiswa" type="text" oninput="syncNamaSiswaAktif(this.value)" class="font-bold text-base text-slate-800 border-b border-slate-300 focus:border-blue-600 focus:outline-none w-full py-0.5" />
             </div>
             <div class="text-right bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl">
               <span class="text-[10px] font-semibold text-blue-600 uppercase block">Skor Perolehan</span>
@@ -236,7 +273,6 @@
     <!-- TAB 4: REKAP NILAI -->
     <section id="tab-rekap" class="tab-content space-y-4">
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-        <!-- Info Identitas Guru & Madrasah di Rekap -->
         <div class="bg-blue-50/80 border border-blue-100 rounded-xl p-3 flex items-center justify-between gap-2">
           <div class="text-xs space-y-0.5 min-w-0">
             <p class="font-bold text-slate-800 truncate" id="rekapInfoMadrasah">-</p>
@@ -272,11 +308,13 @@
       <button onclick="switchTab('kunci')" id="nav-kunci" class="nav-btn py-2.5 flex flex-col items-center text-blue-600 font-bold text-[11px]">
         <span>1. Kunci</span>
       </button>
-      <button onclick="switchTab('scan')" id="nav-scan" class="nav-btn py-2.5 flex flex-col items-center text-slate-500 font-medium text-[11px]">
+      <button onclick="switchTab('scan')" id="nav-scan" class="nav-btn py-2.5 flex flex-col items-center text-slate-500 font-medium text-[11px] relative">
         <span>2. Scan</span>
+        <span id="navScanBadge" class="hidden absolute top-1.5 right-4 bg-amber-500 text-white text-[9px] font-bold px-1.5 rounded-full">0</span>
       </button>
-      <button onclick="switchTab('hasil')" id="nav-hasil" class="nav-btn py-2.5 flex flex-col items-center text-slate-500 font-medium text-[11px]">
+      <button onclick="switchTab('hasil')" id="nav-hasil" class="nav-btn py-2.5 flex flex-col items-center text-slate-500 font-medium text-[11px] relative">
         <span>3. Hasil</span>
+        <span id="navHasilBadge" class="hidden absolute top-1.5 right-4 bg-emerald-600 text-white text-[9px] font-bold px-1.5 rounded-full">0</span>
       </button>
       <button onclick="switchTab('rekap')" id="nav-rekap" class="nav-btn py-2.5 flex flex-col items-center text-slate-500 font-medium text-[11px]">
         <span>4. Rekap</span>
@@ -421,9 +459,12 @@
       return val;
     }
 
-    // --- STATE APLIKASI ---
+    // --- STATE APLIKASI & ANTREAN PARALEL ---
     let photos = [];
     let currentPreviewIdx = -1;
+    let backgroundJobs = []; // { id, label, namaManual, status: 'processing'|'done'|'error', errorMsg, hasil }
+    let completedBatch = []; // Daftar objek hasil koreksi yang sudah selesai dan siap ditinjau/disimpan
+    let activeBatchIndex = -1;
     let currentHasil = null;
     let rekapData = JSON.parse(localStorage.getItem('kp_rekap') || '[]');
     let mediaStream = null;
@@ -1067,7 +1108,7 @@
       }).join('');
     }
 
-    // --- PROSES KOREKSI GEMINI 3.5 FLASH / 3.5 FLASH-LITE ---
+    // --- PROSES KOREKSI GEMINI 3.5 FLASH / 3.5 FLASH-LITE (NON-BLOCKING / PARALEL) ---
     async function callGeminiWithFallback(apiKey, payload) {
       const primaryModel = localStorage.getItem('kp_model') || 'gemini-3.5-flash';
       const allowFallback = localStorage.getItem('kp_fallback') !== 'false';
@@ -1100,7 +1141,7 @@
       throw lastError;
     }
 
-    async function prosesKoreksiAI() {
+    function kirimKeAntreanLatar(tetapDiScan) {
       const apiKey = localStorage.getItem('kp_api_key') || '';
       if (!apiKey) {
         openApiModal();
@@ -1124,24 +1165,63 @@
         return;
       }
 
-      const btn = document.getElementById('btnProsesKoreksi');
-      btn.disabled = true;
-      btn.innerHTML = '<span>Menganalisis Tulisan Tangan...</span>';
+      // Ambil snapshot foto & nama siswa saat ini agar kamera & form langsung kosong untuk siswa berikutnya
+      const namaManual = document.getElementById('scanNamaSiswa').value.trim();
+      const jobPhotos = photos.map(p => p.active);
+      const jobId = 'JOB-' + Date.now() + '-' + Math.random().toString(36).substring(2, 5);
+      const urutJob = backgroundJobs.length + 1;
+      const labelJob = namaManual || ('Lembar Siswa #' + urutJob);
 
+      // Reset area scan seketika tanpa menunggu proses AI selesai
+      clearPhotos();
+      document.getElementById('scanNamaSiswa').value = '';
+
+      const job = {
+        id: jobId,
+        label: labelJob,
+        namaManual: namaManual,
+        status: 'processing',
+        errorMsg: '',
+        hasil: null
+      };
+      backgroundJobs.unshift(job);
+      renderBackgroundQueue();
+
+      if (tetapDiScan) {
+        showToast('Diproses di latar! Silakan scan siswa berikutnya.');
+      } else {
+        showToast('Memproses koreksi ' + labelJob + '...');
+        switchTab('hasil');
+      }
+
+      // Jalankan request API secara asinkron di latar belakang
+      jalankanJobKoreksiAI(job, {
+        apiKey,
+        soalText,
+        kunciText,
+        bobotMax,
+        nomorTerakhirPG,
+        autoMap,
+        jobPhotos,
+        bukaHasilOtomatis: !tetapDiScan
+      });
+    }
+
+    async function jalankanJobKoreksiAI(job, cfg) {
       const startTime = Date.now();
-      const jumlahFoto = photos.length;
+      const jumlahFoto = cfg.jobPhotos.length;
 
       const prompt = `Anda adalah guru profesional yang mengoreksi lembar jawaban URAIAN/ESSAY tulisan tangan siswa dari ${jumlahFoto} foto halaman (gambar sudah dijernihkan untuk memperjelas goresan tulisan).
 Aturan Penilaian:
-1. Bobot skor maksimal per nomor soal adalah ${bobotMax}. Berikan skor bilangan bulat antara 0 sampai ${bobotMax} secara proporsional berdasarkan seberapa dekat, lengkap, dan tepat makna jawaban siswa dibandingkan kunci jawaban.
-2. ${autoMap ? `Pemetaan Nomor Lanjutan & Acak AKTIF: Siswa sering menulis jawaban tidak berurutan, atau menulis nomor lanjutan setelah pilihan ganda (misalnya ${nomorTerakhirPG ? `setelah nomor ${nomorTerakhirPG}` : 'nomor 45-50 atau 46-50'}). Petakan nomor lanjutan tersebut secara urut menjadi Uraian nomor 1, 2, 3, dst. sesuai daftar soal.` : 'Cocokkan nomor soal sesuai angka yang tertulis.'}
-3. Baca identitas nama siswa jika tertulis di kertas (jika tidak terbaca, tulis "Siswa Tanpa Nama").
+1. Bobot skor maksimal per nomor soal adalah ${cfg.bobotMax}. Berikan skor bilangan bulat antara 0 sampai ${cfg.bobotMax} secara proporsional berdasarkan seberapa dekat, lengkap, dan tepat makna jawaban siswa dibandingkan kunci jawaban.
+2. ${cfg.autoMap ? `Pemetaan Nomor Lanjutan & Acak AKTIF: Siswa sering menulis jawaban tidak berurutan, atau menulis nomor lanjutan setelah pilihan ganda (misalnya ${cfg.nomorTerakhirPG ? `setelah nomor ${cfg.nomorTerakhirPG}` : 'nomor 45-50 atau 46-50'}). Petakan nomor lanjutan tersebut secara urut menjadi Uraian nomor 1, 2, 3, dst. sesuai daftar soal.` : 'Cocokkan nomor soal sesuai angka yang tertulis.'}
+3. ${cfg.namaManual ? `Nama siswa sudah diisi oleh guru yaitu "${cfg.namaManual}". Gunakan nama tersebut sebagai nama_siswa.` : 'Baca identitas nama siswa jika tertulis di kertas (jika tidak terbaca, tulis "Siswa Tanpa Nama").'}
 
 DAFTAR SOAL URAIAN:
-${soalText || '(Gunakan konteks kunci jawaban)'}
+${cfg.soalText || '(Gunakan konteks kunci jawaban)'}
 
 DAFTAR KUNCI JAWABAN:
-${kunciText || '(Evaluasi berdasarkan kebenaran akademis dari daftar soal)'}
+${cfg.kunciText || '(Evaluasi berdasarkan kebenaran akademis dari daftar soal)'}
 
 Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
 {
@@ -1152,7 +1232,7 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       "nomor_tertulis": "No. 46 (Hal 1)",
       "transkrip_jawaban": "Ringkasan tulisan tangan siswa",
       "skor": 8,
-      "skor_maksimal": ${bobotMax},
+      "skor_maksimal": ${cfg.bobotMax},
       "kedekatan_persen": 80,
       "alasan": "Penjelasan singkat mengapa mendapat skor tersebut"
     }
@@ -1160,9 +1240,9 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
 }`;
 
       const parts = [{ text: prompt }];
-      photos.forEach(item => {
-        const base64Data = item.active.split(',')[1];
-        const mimeType = item.active.startsWith('data:image/png') ? 'image/png' : 'image/jpeg';
+      cfg.jobPhotos.forEach(dataUrl => {
+        const base64Data = dataUrl.split(',')[1];
+        const mimeType = dataUrl.startsWith('data:image/png') ? 'image/png' : 'image/jpeg';
         parts.push({
           inlineData: {
             mimeType: mimeType,
@@ -1172,7 +1252,7 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       });
 
       try {
-        const { data, usedModel } = await callGeminiWithFallback(apiKey, {
+        const { data, usedModel } = await callGeminiWithFallback(cfg.apiKey, {
           contents: [{ parts }],
           generationConfig: {
             temperature: 0.2,
@@ -1184,43 +1264,184 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         const cleanJson = rawText.replace(/```json|```/g, '').trim();
         const parsed = JSON.parse(cleanJson);
 
-        currentHasil = {
-          nama_siswa: parsed.nama_siswa || 'Siswa',
+        const detailList = (parsed.detail || []).map((item, idx) => ({
+          nomor_urut: item.nomor_urut || idx + 1,
+          nomor_tertulis: item.nomor_tertulis || ('No. ' + (idx + 1)),
+          transkrip_jawaban: item.transkrip_jawaban || '-',
+          skor: Math.min(cfg.bobotMax, Math.max(0, Math.round(Number(item.skor) || 0))),
+          skor_maksimal: Number(item.skor_maksimal) || cfg.bobotMax,
+          kedekatan_persen: Math.min(100, Math.max(0, Math.round(Number(item.kedekatan_persen) || 0))),
+          alasan: item.alasan || ''
+        }));
+
+        let totalSkor = 0;
+        let totalMax = 0;
+        detailList.forEach(d => {
+          totalSkor += d.skor;
+          totalMax += d.skor_maksimal;
+        });
+
+        const hasilObj = {
+          jobId: job.id,
+          nama_siswa: cfg.namaManual || parsed.nama_siswa || job.label,
           usedModel,
-          detail: (parsed.detail || []).map((item, idx) => ({
-            nomor_urut: item.nomor_urut || idx + 1,
-            nomor_tertulis: item.nomor_tertulis || ('No. ' + (idx + 1)),
-            transkrip_jawaban: item.transkrip_jawaban || '-',
-            skor: Math.min(bobotMax, Math.max(0, Math.round(Number(item.skor) || 0))),
-            skor_maksimal: Number(item.skor_maksimal) || bobotMax,
-            kedekatan_persen: Math.min(100, Math.max(0, Math.round(Number(item.kedekatan_persen) || 0))),
-            alasan: item.alasan || ''
-          }))
+          totalSkor,
+          totalMax,
+          nilaiAkhir: totalSkor,
+          savedToRekap: false,
+          detail: detailList
         };
 
-        renderHasilKoreksi();
-        switchTab('hasil');
-        showToast('Koreksi selesai!');
+        job.status = 'done';
+        job.label = hasilObj.nama_siswa;
+        job.hasil = hasilObj;
+
+        completedBatch.push(hasilObj);
+        if (activeBatchIndex === -1 || cfg.bukaHasilOtomatis) {
+          activeBatchIndex = completedBatch.length - 1;
+          currentHasil = hasilObj;
+          renderHasilKoreksi();
+        } else {
+          renderBatchSelector();
+        }
+
+        renderBackgroundQueue();
+        showToast('Selesai: ' + hasilObj.nama_siswa + ' (Skor ' + totalSkor + '/' + totalMax + ')');
 
         const durasiDetik = ((Date.now() - startTime) / 1000).toFixed(1);
         incStat('kp_stat_koreksi');
         sendTelemetry('KOREKSI_BERHASIL', {
           model_dipakai: usedModel,
           jumlah_foto: jumlahFoto,
-          jumlah_nomor: currentHasil.detail.length,
+          jumlah_nomor: detailList.length,
           durasi_detik: durasiDetik
         });
       } catch (err) {
-        alert('Gagal memproses koreksi: ' + err.message);
+        job.status = 'error';
+        job.errorMsg = err.message;
+        renderBackgroundQueue();
+        showToast('Gagal koreksi ' + job.label + ': ' + err.message);
         sendTelemetry('KOREKSI_GAGAL', { error: err.message, jumlah_foto: jumlahFoto });
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>Proses Koreksi AI</span>';
       }
+    }
+
+    function renderBackgroundQueue() {
+      const card = document.getElementById('bgQueueCard');
+      const list = document.getElementById('bgQueueList');
+      const countEl = document.getElementById('bgQueueCount');
+      const pulseDot = document.getElementById('bgPulseDot');
+      const navScanBadge = document.getElementById('navScanBadge');
+      const navHasilBadge = document.getElementById('navHasilBadge');
+
+      const processingCount = backgroundJobs.filter(j => j.status === 'processing').length;
+      const doneCount = completedBatch.length;
+
+      if (processingCount > 0) {
+        navScanBadge.textContent = processingCount;
+        navScanBadge.classList.remove('hidden');
+      } else {
+        navScanBadge.classList.add('hidden');
+      }
+
+      if (doneCount > 0) {
+        navHasilBadge.textContent = doneCount;
+        navHasilBadge.classList.remove('hidden');
+      } else {
+        navHasilBadge.classList.add('hidden');
+      }
+
+      if (!backgroundJobs.length) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      card.classList.remove('hidden');
+      countEl.textContent = processingCount > 0
+        ? (processingCount + ' diproses, ' + doneCount + ' selesai')
+        : (doneCount + ' selesai');
+
+      if (processingCount > 0) {
+        pulseDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping';
+      } else {
+        pulseDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+      }
+
+      list.innerHTML = backgroundJobs.map(job => {
+        if (job.status === 'processing') {
+          return `
+            <div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs">
+              <span class="font-semibold text-slate-700 truncate">${job.label}</span>
+              <span class="text-[11px] font-medium text-amber-700 shrink-0">Menganalisis AI...</span>
+            </div>
+          `;
+        } else if (job.status === 'done') {
+          return `
+            <div onclick="bukaHasilDariJob('${job.id}')" class="flex items-center justify-between bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl px-3 py-2 text-xs cursor-pointer">
+              <span class="font-bold text-slate-800 truncate">${job.hasil.nama_siswa}</span>
+              <span class="text-[11px] font-bold text-emerald-700 shrink-0">Skor ${job.hasil.totalSkor}/${job.hasil.totalMax} • Lihat →</span>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="flex items-center justify-between bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-xs">
+              <span class="font-semibold text-rose-700 truncate">${job.label}: ${job.errorMsg}</span>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+
+    function bukaHasilDariJob(jobId) {
+      const idx = completedBatch.findIndex(h => h.jobId === jobId);
+      if (idx >= 0) {
+        pilihBatchHasil(idx);
+        switchTab('hasil');
+      }
+    }
+
+    function pilihBatchHasil(idx) {
+      if (idx < 0 || idx >= completedBatch.length) return;
+      activeBatchIndex = idx;
+      currentHasil = completedBatch[idx];
+      renderHasilKoreksi();
+    }
+
+    function renderBatchSelector() {
+      const bar = document.getElementById('hasilBatchBar');
+      const countEl = document.getElementById('hasilBatchCount');
+      const pillsEl = document.getElementById('hasilBatchPills');
+
+      if (!completedBatch.length) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      countEl.textContent = completedBatch.length;
+      pillsEl.innerHTML = completedBatch.map((item, idx) => {
+        const isActive = idx === activeBatchIndex;
+        const style = isActive
+          ? 'bg-blue-600 text-white border-blue-600'
+          : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+        const checkMark = item.savedToRekap ? ' ✓' : '';
+        return `
+          <button onclick="pilihBatchHasil(${idx})" class="px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition ${style}">
+            ${item.nama_siswa} (${item.totalSkor})${checkMark}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function syncNamaSiswaAktif(val) {
+      if (!currentHasil) return;
+      currentHasil.nama_siswa = val;
+      renderBatchSelector();
+      renderBackgroundQueue();
     }
 
     // --- RENDER & EDIT MANUAL HASIL ---
     function renderHasilKoreksi() {
+      renderBatchSelector();
       if (!currentHasil) return;
       document.getElementById('hasilEmpty').classList.add('hidden');
       document.getElementById('hasilContainer').classList.remove('hidden');
@@ -1299,12 +1520,14 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
 
       document.getElementById('hasilNilaiAkhir').textContent = totalSkor;
       document.getElementById('hasilTotalPoin').textContent = 'Dari Skor Maksimal: ' + totalMax;
+      renderBatchSelector();
     }
 
     // --- REKAP & EXPORT ---
     function simpanKeRekap() {
       if (!currentHasil) return;
       currentHasil.nama_siswa = document.getElementById('hasilNamaSiswa').value.trim() || 'Siswa';
+      currentHasil.savedToRekap = true;
       rekapData.push({
         nama: currentHasil.nama_siswa,
         skor: currentHasil.totalSkor,
@@ -1314,6 +1537,7 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       });
       localStorage.setItem('kp_rekap', JSON.stringify(rekapData));
       renderRekapList();
+      renderBatchSelector();
       showToast('Skor ' + currentHasil.nama_siswa + ' disimpan ke rekap');
 
       incStat('kp_stat_simpan');
@@ -1323,9 +1547,36 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       });
     }
 
+    function simpanSemuaBatchKeRekap() {
+      const belumDisimpan = completedBatch.filter(item => !item.savedToRekap);
+      if (!belumDisimpan.length) {
+        showToast('Semua hasil sudah tersimpan di rekap');
+        return;
+      }
+      belumDisimpan.forEach(item => {
+        item.savedToRekap = true;
+        rekapData.push({
+          nama: item.nama_siswa || 'Siswa',
+          skor: item.totalSkor,
+          maks: item.totalMax,
+          nilai: item.totalSkor,
+          waktu: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+        });
+      });
+      localStorage.setItem('kp_rekap', JSON.stringify(rekapData));
+      renderRekapList();
+      renderBatchSelector();
+      showToast(belumDisimpan.length + ' skor siswa disimpan ke rekap');
+      incStat('kp_stat_simpan');
+      sendTelemetry('SIMPAN_BATCH_REKAP', { jumlah_disimpan: belumDisimpan.length, total_rekap: rekapData.length });
+    }
+
     function siapkanSiswaBerikutnya() {
-      simpanKeRekap();
+      if (currentHasil && !currentHasil.savedToRekap) {
+        simpanKeRekap();
+      }
       clearPhotos();
+      document.getElementById('scanNamaSiswa').value = '';
       switchTab('scan');
     }
 
