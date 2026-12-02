@@ -199,7 +199,7 @@
       </div>
 
       <div id="hasilContainer" class="hidden space-y-4">
-        <!-- Ringkasan Nilai -->
+        <!-- Ringkasan Skor Perolehan -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="flex-1">
@@ -207,13 +207,13 @@
               <input id="hasilNamaSiswa" type="text" class="font-bold text-base text-slate-800 border-b border-slate-300 focus:border-blue-600 focus:outline-none w-full py-0.5" />
             </div>
             <div class="text-right bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl">
-              <span class="text-[10px] font-semibold text-blue-600 uppercase block">Nilai Akhir</span>
+              <span class="text-[10px] font-semibold text-blue-600 uppercase block">Skor Perolehan</span>
               <span id="hasilNilaiAkhir" class="text-2xl font-extrabold text-blue-700">0</span>
             </div>
           </div>
 
           <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
-            <span id="hasilTotalPoin">Skor: 0 / 0</span>
+            <span id="hasilTotalPoin">Dari Skor Maksimal: 0</span>
             <span id="hasilModelUsed" class="text-[11px] bg-slate-100 px-2 py-0.5 rounded">Gemini 3.5 Flash</span>
           </div>
         </div>
@@ -246,7 +246,7 @@
         </div>
 
         <div class="flex items-center justify-between">
-          <h2 class="font-bold text-sm text-slate-700">Daftar Nilai Siswa (<span id="rekapCount">0</span>)</h2>
+          <h2 class="font-bold text-sm text-slate-700">Daftar Skor Siswa (<span id="rekapCount">0</span>)</h2>
           <button onclick="hapusSemuaRekap()" class="text-xs text-rose-600 hover:underline">Reset Rekap</button>
         </div>
 
@@ -422,7 +422,6 @@
     }
 
     // --- STATE APLIKASI ---
-    // photos item: { original: dataUrl, enhanced: dataUrl, active: dataUrl, mode: 'original' | 'enhanced' | 'ai', enhancing: false }
     let photos = [];
     let currentPreviewIdx = -1;
     let currentHasil = null;
@@ -653,7 +652,7 @@
       simpanKunci();
     }
 
-    // --- ENGINE PENJERNIH GORESAN TULISAN TANGAN (ADAPTIVE DOCUMENT ENHANCER + UNSHARP MASK) ---
+    // --- ENGINE PENJERNIH GORESAN TULISAN TANGAN ---
     function enhanceInkStrokesFromCanvas(sourceCanvas) {
       const w = sourceCanvas.width;
       const h = sourceCanvas.height;
@@ -666,7 +665,6 @@
       const imgData = ctx.getImageData(0, 0, w, h);
       const data = imgData.data;
 
-      // 1. Hitung estimasi latar belakang kertas lokal (Integral Image pada luminansi) untuk meratakan bayangan
       const gray = new Float32Array(w * h);
       for (let i = 0, p = 0; i < data.length; i += 4, p++) {
         gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
@@ -698,18 +696,15 @@
             integral[y1 * (w + 1) + x1];
           const localMean = sum / area;
 
-          // Normalisasi pencahayaan kertas: latar kertas dipetakan menuju putih bersih (~248), goresan tinta tetap gelap pekat
           const g = gray[y * w + x];
           let ratio = localMean > 15 ? (g / localMean) : 1.0;
 
-          // Kurva kontras adaptif untuk menebalkan goresan pensil/pulpen tipis tanpa merusak latar
           let val;
           if (ratio >= 0.96) {
-            val = 250; // Bersihkan bayangan kertas
+            val = 250;
           } else if (ratio <= 0.62) {
-            val = Math.max(12, ratio * 95); // Pekatkan tinta inti
+            val = Math.max(12, ratio * 95);
           } else {
-            // Transisi halus anti-gerigi pada tepi goresan huruf
             const t = (ratio - 0.62) / (0.96 - 0.62);
             const smooth = t * t * (3 - 2 * t);
             val = 58 + smooth * (250 - 58);
@@ -718,7 +713,6 @@
         }
       }
 
-      // 2. Unsharp Mask (Penajaman tepi goresan huruf / stroke edge sharpening)
       const sharpenAmount = 0.65;
       for (let y = 1; y < h - 1; y++) {
         for (let x = 1; x < w - 1; x++) {
@@ -731,7 +725,6 @@
 
           const sharp = Math.min(255, Math.max(0, center + sharpenAmount * (center - blur)));
           const p = idx * 4;
-          // Pertahankan sedikit nuansa tinta asli (biru/hitam) agar mudah dibedakan dari garis buku tulis
           const origLuma = Math.max(1, gray[idx]);
           const tintFactor = Math.min(1.15, Math.max(0.85, sharp / origLuma));
 
@@ -751,7 +744,7 @@
       return outCanvas.toDataURL('image/jpeg', 0.92);
     }
 
-    // --- AI SUPER JERNIH (GEMINI IMAGE RESTORATION / ENHANCEMENT UNTUK GORESAN TULISAN) ---
+    // --- AI SUPER JERNIH ---
     async function enhancePhotoWithAI(idx) {
       if (idx < 0 || idx >= photos.length) return;
       const apiKey = localStorage.getItem('kp_api_key') || '';
@@ -832,7 +825,6 @@
           showToast('AI Super Jernih berhasil! Goresan lebih tajam.');
           sendTelemetry('AI_ENHANCE_IMAGE_SUCCESS', { halaman: idx + 1 });
         } else {
-          // Fallback otomatis ke Penjernih Lokal resolusi tinggi jika kuota model gambar sedang penuh
           item.active = item.enhanced;
           item.mode = 'enhanced';
           showToast('Menggunakan mode Jernih Lokal HD (' + (lastErr ? lastErr.message : 'kuota gambar sibuk') + ')');
@@ -911,7 +903,7 @@
       currentPreviewIdx = -1;
     }
 
-    // --- KAMERA & MULTI-FOTO (SUDUT LEBAR PENUH / FULL SENSOR) ---
+    // --- KAMERA & MULTI-FOTO ---
     async function startCamera() {
       const video = document.getElementById('cameraFeed');
       const placeholder = document.getElementById('cameraPlaceholder');
@@ -1301,13 +1293,12 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         totalSkor += d.skor;
         totalMax += d.skor_maksimal;
       });
-      const nilai100 = totalMax > 0 ? Math.round((totalSkor / totalMax) * 100) : 0;
       currentHasil.totalSkor = totalSkor;
       currentHasil.totalMax = totalMax;
-      currentHasil.nilaiAkhir = nilai100;
+      currentHasil.nilaiAkhir = totalSkor;
 
-      document.getElementById('hasilNilaiAkhir').textContent = nilai100;
-      document.getElementById('hasilTotalPoin').textContent = 'Total Poin: ' + totalSkor + ' / ' + totalMax;
+      document.getElementById('hasilNilaiAkhir').textContent = totalSkor;
+      document.getElementById('hasilTotalPoin').textContent = 'Dari Skor Maksimal: ' + totalMax;
     }
 
     // --- REKAP & EXPORT ---
@@ -1318,17 +1309,17 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         nama: currentHasil.nama_siswa,
         skor: currentHasil.totalSkor,
         maks: currentHasil.totalMax,
-        nilai: currentHasil.nilaiAkhir,
+        nilai: currentHasil.totalSkor,
         waktu: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
       });
       localStorage.setItem('kp_rekap', JSON.stringify(rekapData));
       renderRekapList();
-      showToast('Nilai ' + currentHasil.nama_siswa + ' disimpan ke rekap');
+      showToast('Skor ' + currentHasil.nama_siswa + ' disimpan ke rekap');
 
       incStat('kp_stat_simpan');
       sendTelemetry('SIMPAN_REKAP', {
         total_siswa_di_rekap: rekapData.length,
-        nilai_akhir: currentHasil.nilaiAkhir
+        skor_perolehan: currentHasil.totalSkor
       });
     }
 
@@ -1349,10 +1340,10 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         <div class="py-2.5 flex items-center justify-between">
           <div>
             <p class="font-semibold text-sm text-slate-800">${i + 1}. ${r.nama}</p>
-            <p class="text-[11px] text-slate-400">Poin ${r.skor}/${r.maks} • ${r.waktu}</p>
+            <p class="text-[11px] text-slate-400">Skor Maks ${r.maks} • ${r.waktu}</p>
           </div>
           <div class="flex items-center gap-3">
-            <span class="font-extrabold text-base text-blue-600">${r.nilai}</span>
+            <span class="font-extrabold text-base text-blue-600">${r.skor}</span>
             <button onclick="hapusItemRekap(${i})" class="text-xs text-rose-500">Hapus</button>
           </div>
         </div>
@@ -1366,7 +1357,7 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
     }
 
     function hapusSemuaRekap() {
-      if (!confirm('Hapus semua daftar nilai siswa?')) return;
+      if (!confirm('Hapus semua daftar skor siswa?')) return;
       rekapData = [];
       localStorage.setItem('kp_rekap', '[]');
       renderRekapList();
@@ -1382,15 +1373,15 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
 
       let csv = 'Madrasah / Sekolah,"' + namaMadrasah + '"\n';
       csv += 'Nama Guru,"' + namaGuru + '"\n\n';
-      csv += 'No,Nama Siswa,Total Poin,Skor Maksimal,Nilai Akhir,Waktu\n';
+      csv += 'No,Nama Siswa,Skor Perolehan,Skor Maksimal,Waktu\n';
       rekapData.forEach((r, i) => {
-        csv += (i + 1) + ',"' + r.nama.replace(/"/g, '""') + '",' + r.skor + ',' + r.maks + ',' + r.nilai + ',' + r.waktu + '\n';
+        csv += (i + 1) + ',"' + r.nama.replace(/"/g, '""') + '",' + r.skor + ',' + r.maks + ',' + r.waktu + '\n';
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Rekap_Nilai_' + namaMadrasah.replace(/[^a-zA-Z0-9]/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.download = 'Rekap_Skor_' + namaMadrasah.replace(/[^a-zA-Z0-9]/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
       a.click();
       URL.revokeObjectURL(url);
 
@@ -1406,12 +1397,12 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       const namaGuru = localStorage.getItem('kp_nama_guru') || '-';
       const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '-';
 
-      let teks = '*REKAP NILAI URAIAN*\n';
+      let teks = '*REKAP SKOR URAIAN*\n';
       teks += 'Madrasah: *' + namaMadrasah + '*\n';
       teks += 'Guru: ' + namaGuru + '\n\n';
 
       rekapData.forEach((r, i) => {
-        teks += (i + 1) + '. ' + r.nama + ': *' + r.nilai + '* (Poin ' + r.skor + '/' + r.maks + ')\n';
+        teks += (i + 1) + '. ' + r.nama + ': *' + r.skor + '* / ' + r.maks + '\n';
       });
       window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank');
 
