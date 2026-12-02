@@ -31,24 +31,24 @@
       <div class="text-center space-y-2">
         <img src="./icon_guru_madrasah.png" onerror="this.style.display='none'" alt="Logo" class="w-16 h-16 mx-auto rounded-2xl shadow-md object-cover bg-blue-50 p-1" />
         <h1 class="text-xl font-extrabold text-slate-800">Koreksi Pintar</h1>
-        <p class="text-xs text-slate-500">Lengkapi identitas pengajar & madrasah sebelum memulai koreksi</p>
+        <p class="text-xs text-slate-500">Isi identitas pengajar &amp; madrasah untuk memulai koreksi</p>
       </div>
 
-      <form id="formProfilGuru" onsubmit="simpanProfilGuru(event)" class="space-y-3.5">
+      <div id="formProfilGuru" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Guru <span class="text-rose-500">*</span></label>
-          <input id="gateNamaGuru" type="text" required placeholder="Contoh: Ahmad Fauzi, S.Pd." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Guru</label>
+          <input id="gateNamaGuru" type="text" placeholder="Contoh: Mahfudh, S.Pd.I" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Madrasah / Sekolah <span class="text-rose-500">*</span></label>
-          <input id="gateNamaMadrasah" type="text" required placeholder="Contoh: MTs Negeri 1 Semarang" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Madrasah / Sekolah</label>
+          <input id="gateNamaMadrasah" type="text" placeholder="Contoh: MTs Nurul Huda Jambu" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
-        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl shadow-lg text-sm transition mt-2">
+        <button type="button" onclick="simpanProfilGuru()" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl shadow-lg text-sm transition mt-2 cursor-pointer">
           Masuk ke Aplikasi →
         </button>
-      </form>
+      </div>
     </div>
   </div>
 
@@ -103,7 +103,7 @@
         <label class="flex items-start gap-2.5 bg-blue-50/70 border border-blue-100 rounded-xl p-2.5 cursor-pointer">
           <input id="autoMapNomor" type="checkbox" checked class="mt-0.5 rounded text-blue-600" />
           <span class="text-xs text-slate-700 leading-relaxed">
-            <strong>Pemetaan Nomor Lanjutan & Acak:</strong> Jika siswa menulis nomor 45–50 atau 46–50 (lanjutan PG) maupun tidak berurutan, otomatis dipetakan ke Uraian No. 1–5.
+            <strong>Pemetaan Nomor Lanjutan &amp; Acak:</strong> Jika siswa menulis nomor 45–50 atau 46–50 (lanjutan PG) maupun tidak berurutan, otomatis dipetakan ke Uraian No. 1–5.
           </span>
         </label>
       </div>
@@ -120,7 +120,7 @@
         </div>
 
         <button onclick="simpanKunci(); switchTab('scan')" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold py-3 rounded-xl shadow text-sm transition">
-          Simpan & Lanjut Scan Kamera →
+          Simpan &amp; Lanjut Scan Kamera →
         </button>
       </div>
     </section>
@@ -285,14 +285,14 @@
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Model AI</label>
           <select id="selectGeminiModel" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="gemini-3.5-flash">Gemini 3.5 Flash (Akurat & Direkomendasikan)</option>
-            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Super Cepat & Hemat Kuota)</option>
+            <option value="gemini-3.5-flash">Gemini 3.5 Flash (Akurat &amp; Direkomendasikan)</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Super Cepat &amp; Hemat Kuota)</option>
           </select>
         </div>
 
         <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
           <input id="autoFallbackModel" type="checkbox" checked class="rounded text-blue-600" />
-          <span>Otomatis beralih antara 3.5 Flash & 3.5 Flash-Lite jika kuota sibuk</span>
+          <span>Otomatis beralih antara 3.5 Flash &amp; 3.5 Flash-Lite jika kuota sibuk</span>
         </label>
 
         <div>
@@ -321,6 +321,63 @@
   <canvas id="captureCanvas" class="hidden"></canvas>
 
   <script>
+    // --- TELEMETRY PENGEMBANG (GOOGLE APPS SCRIPT) ---
+    const TELEMETRY_URL = 'https://script.google.com/macros/s/AKfycbym-gwr_vXBH3-fKME6r774Q6rl4FOLAEr_W18tEGxJjo8NT4HRfLJu1ocMaBZr7bmi-g/exec';
+    const TELEMETRY_SHEET = 'PENGGUNA_KOREKTORURAIAN';
+
+    function getDeviceId() {
+      let devId = localStorage.getItem('kp_device_id');
+      if (!devId) {
+        devId = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase() + '-' + Date.now().toString(36).toUpperCase();
+        try { localStorage.setItem('kp_device_id', devId); } catch (e) {}
+      }
+      return devId;
+    }
+
+    function sendTelemetry(eventName, detailObj) {
+      try {
+        const namaGuru = localStorage.getItem('kp_nama_guru') || 'Anonim';
+        const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '-';
+        const model = localStorage.getItem('kp_model') || 'gemini-3.5-flash';
+        const totalKoreksi = parseInt(localStorage.getItem('kp_stat_koreksi') || '0', 10);
+        const totalSimpan = parseInt(localStorage.getItem('kp_stat_simpan') || '0', 10);
+        const totalExport = parseInt(localStorage.getItem('kp_stat_export') || '0', 10);
+
+        const payload = {
+          sheet: TELEMETRY_SHEET,
+          tab: TELEMETRY_SHEET,
+          sheetName: TELEMETRY_SHEET,
+          timestamp: new Date().toISOString(),
+          waktu_lokal: new Date().toLocaleString('id-ID'),
+          device_id: getDeviceId(),
+          nama_guru: namaGuru,
+          madrasah: namaMadrasah,
+          event: eventName,
+          model: model,
+          total_koreksi_ai: totalKoreksi,
+          total_siswa_direkap: totalSimpan,
+          total_export_share: totalExport,
+          detail: detailObj ? JSON.stringify(detailObj) : '',
+          platform: navigator.platform || '',
+          is_pwa: window.matchMedia('(display-mode: standalone)').matches ? 'PWA' : 'Browser'
+        };
+
+        // Kirim non-blocking (fire & forget) agar tidak pernah mengganggu kecepatan aplikasi guru
+        fetch(TELEMETRY_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function incStat(key) {
+      const val = parseInt(localStorage.getItem(key) || '0', 10) + 1;
+      try { localStorage.setItem(key, String(val)); } catch (e) {}
+      return val;
+    }
+
     // --- STATE APLIKASI ---
     let photos = [];
     let currentHasil = null;
@@ -336,9 +393,10 @@
       loadSavedSettings();
       renderRekapList();
       registerPWA();
+      sendTelemetry('APP_OPEN', { rekap_tersimpan: rekapData.length });
     });
 
-    // --- PROFIL GURU & MADRASAH ---
+    // --- PROFIL GURU & MADRASAH (BEBAS DIISI APAPUN) ---
     function cekProfilGuru() {
       const namaGuru = localStorage.getItem('kp_nama_guru') || '';
       const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '';
@@ -346,7 +404,7 @@
       document.getElementById('gateNamaGuru').value = namaGuru;
       document.getElementById('gateNamaMadrasah').value = namaMadrasah;
 
-      if (namaGuru && namaMadrasah) {
+      if (namaGuru || namaMadrasah) {
         document.getElementById('welcomeGate').classList.add('hidden');
         renderProfilUI();
       } else {
@@ -355,21 +413,19 @@
     }
 
     function simpanProfilGuru(event) {
-      event.preventDefault();
-      const namaGuru = document.getElementById('gateNamaGuru').value.trim();
-      const namaMadrasah = document.getElementById('gateNamaMadrasah').value.trim();
+      if (event && event.preventDefault) event.preventDefault();
+      const namaGuru = document.getElementById('gateNamaGuru').value.trim() || 'Guru';
+      const namaMadrasah = document.getElementById('gateNamaMadrasah').value.trim() || 'Madrasah';
 
-      if (!namaGuru || !namaMadrasah) {
-        showToast('Nama Guru dan Madrasah wajib diisi');
-        return;
-      }
-
-      localStorage.setItem('kp_nama_guru', namaGuru);
-      localStorage.setItem('kp_nama_madrasah', namaMadrasah);
+      try {
+        localStorage.setItem('kp_nama_guru', namaGuru);
+        localStorage.setItem('kp_nama_madrasah', namaMadrasah);
+      } catch (e) {}
 
       document.getElementById('welcomeGate').classList.add('hidden');
       renderProfilUI();
-      showToast(`Selamat datang, ${namaGuru}`);
+      showToast('Selamat datang, ' + namaGuru);
+      sendTelemetry('LOGIN_PROFIL', { nama_guru: namaGuru, madrasah: namaMadrasah });
     }
 
     function bukaEditProfil() {
@@ -385,10 +441,10 @@
       const modelLabel = savedModel === 'gemini-3.5-flash-lite' ? '3.5 Flash-Lite' : '3.5 Flash';
 
       document.getElementById('headerNamaGuru').textContent = namaGuru;
-      document.getElementById('headerNamaMadrasah').textContent = `${namaMadrasah} • ${modelLabel}`;
+      document.getElementById('headerNamaMadrasah').textContent = namaMadrasah + ' • ' + modelLabel;
 
       document.getElementById('rekapInfoMadrasah').textContent = namaMadrasah;
-      document.getElementById('rekapInfoGuru').textContent = `Guru Pengampu: ${namaGuru}`;
+      document.getElementById('rekapInfoGuru').textContent = 'Guru Pengampu: ' + namaGuru;
     }
 
     function loadSavedSettings() {
@@ -424,13 +480,13 @@
     // --- NAVIGASI TAB ---
     function switchTab(tabName) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-      document.getElementById(`tab-${tabName}`).classList.add('active');
+      document.getElementById('tab-' + tabName).classList.add('active');
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.classList.remove('text-blue-600', 'font-bold');
         btn.classList.add('text-slate-500', 'font-medium');
       });
-      const activeBtn = document.getElementById(`nav-${tabName}`);
+      const activeBtn = document.getElementById('nav-' + tabName);
       activeBtn.classList.remove('text-slate-500', 'font-medium');
       activeBtn.classList.add('text-blue-600', 'font-bold');
 
@@ -465,11 +521,11 @@
 
       btn.disabled = true;
       btn.textContent = 'Menguji...';
-      feedback.textContent = `Menghubungi ${model}...`;
+      feedback.textContent = 'Menghubungi ' + model + '...';
       feedback.className = 'mt-2 text-xs font-medium px-3 py-2 rounded-lg bg-slate-100 text-slate-600';
 
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -480,14 +536,16 @@
 
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data?.error?.message || `HTTP ${res.status}`);
+          throw new Error((data && data.error && data.error.message) || ('HTTP ' + res.status));
         }
 
-        feedback.textContent = `Valid & Aktif! Terhubung ke ${model}.`;
+        feedback.textContent = 'Valid & Aktif! Terhubung ke ' + model + '.';
         feedback.className = 'mt-2 text-xs font-medium px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+        sendTelemetry('TEST_API_SUCCESS', { model: model });
       } catch (err) {
-        feedback.textContent = `Gagal terhubung ke ${model}: ${err.message}`;
+        feedback.textContent = 'Gagal terhubung ke ' + model + ': ' + err.message;
         feedback.className = 'mt-2 text-xs font-medium px-3 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200';
+        sendTelemetry('TEST_API_FAILED', { model: model, error: err.message });
       } finally {
         btn.disabled = false;
         btn.textContent = 'Tes Key';
@@ -504,32 +562,35 @@
       localStorage.setItem('kp_fallback', fallback);
       updateHeaderBadge(apiKey, model);
       closeApiModal();
-      showToast(`Pengaturan disimpan (${model})`);
+      showToast('Pengaturan disimpan (' + model + ')');
+      sendTelemetry('SAVE_API_SETTINGS', { model: model, has_key: Boolean(apiKey), fallback: fallback });
     }
 
     // --- KUNCI JAWABAN ---
     function simpanKunci() {
+      const soalVal = document.getElementById('inputSoal').value;
+      const kunciVal = document.getElementById('inputKunci').value;
       localStorage.setItem('kp_bobot', document.getElementById('bobotPerSoal').value || '10');
       localStorage.setItem('kp_pg_last', document.getElementById('nomorTerakhirPG').value || '');
-      localStorage.setItem('kp_soal', document.getElementById('inputSoal').value);
-      localStorage.setItem('kp_kunci', document.getElementById('inputKunci').value);
+      localStorage.setItem('kp_soal', soalVal);
+      localStorage.setItem('kp_kunci', kunciVal);
       showToast('Kunci jawaban disimpan');
+      sendTelemetry('SIMPAN_KUNCI', {
+        panjang_soal: soalVal.trim().length,
+        panjang_kunci: kunciVal.trim().length
+      });
     }
 
     function isiContohData() {
       document.getElementById('bobotPerSoal').value = '10';
       document.getElementById('nomorTerakhirPG').value = '45';
       document.getElementById('inputSoal').value =
-        "1. Jelaskan fungsi utama klorofil dalam proses fotosintesis!
-" +
-        "2. Mengapa pernapasan dada dan pernapasan perut melibatkan otot yang berbeda?
-" +
+        "1. Jelaskan fungsi utama klorofil dalam proses fotosintesis!\n" +
+        "2. Mengapa pernapasan dada dan pernapasan perut melibatkan otot yang berbeda?\n" +
         "3. Sebutkan 3 dampak pencemaran air sungai bagi ekosistem!";
       document.getElementById('inputKunci').value =
-        "1. Menyerap energi cahaya matahari untuk mengubah air dan karbon dioksida menjadi glukosa dan oksigen.
-" +
-        "2. Pernapasan dada menggunakan otot antartulang rusuk, sedangkan pernapasan perut menggunakan otot diafragma.
-" +
+        "1. Menyerap energi cahaya matahari untuk mengubah air dan karbon dioksida menjadi glukosa dan oksigen.\n" +
+        "2. Pernapasan dada menggunakan otot antartulang rusuk, sedangkan pernapasan perut menggunakan otot diafragma.\n" +
         "3. Kematian biota air, penurunan kadar oksigen terlarut, dan rusaknya rantai makanan perairan.";
       simpanKunci();
     }
@@ -604,7 +665,7 @@
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       photos.push(dataUrl);
       renderPhotoQueue();
-      showToast(`Halaman ${photos.length} ditambahkan`);
+      showToast('Halaman ' + photos.length + ' ditambahkan');
     }
 
     function handleFileUpload(event) {
@@ -675,7 +736,7 @@
       for (const modelName of modelsToTry) {
         try {
           const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(apiKey),
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -684,7 +745,7 @@
           );
           const data = await response.json();
           if (!response.ok) {
-            throw new Error(data?.error?.message || `Error HTTP ${response.status}`);
+            throw new Error((data && data.error && data.error.message) || ('Error HTTP ' + response.status));
           }
           return { data, usedModel: modelName };
         } catch (err) {
@@ -722,7 +783,10 @@
       btn.disabled = true;
       btn.innerHTML = '<span>Menganalisis Tulisan Tangan...</span>';
 
-      const prompt = `Anda adalah guru profesional yang mengoreksi lembar jawaban URAIAN/ESSAY tulisan tangan siswa dari ${photos.length} foto halaman.
+      const startTime = Date.now();
+      const jumlahFoto = photos.length;
+
+      const prompt = `Anda adalah guru profesional yang mengoreksi lembar jawaban URAIAN/ESSAY tulisan tangan siswa dari ${jumlahFoto} foto halaman.
 Aturan Penilaian:
 1. Bobot skor maksimal per nomor soal adalah ${bobotMax}. Berikan skor bilangan bulat antara 0 sampai ${bobotMax} secara proporsional berdasarkan seberapa dekat, lengkap, dan tepat makna jawaban siswa dibandingkan kunci jawaban.
 2. ${autoMap ? `Pemetaan Nomor Lanjutan & Acak AKTIF: Siswa sering menulis jawaban tidak berurutan, atau menulis nomor lanjutan setelah pilihan ganda (misalnya ${nomorTerakhirPG ? `setelah nomor ${nomorTerakhirPG}` : 'nomor 45-50 atau 46-50'}). Petakan nomor lanjutan tersebut secara urut menjadi Uraian nomor 1, 2, 3, dst. sesuai daftar soal.` : 'Cocokkan nomor soal sesuai angka yang tertulis.'}
@@ -770,7 +834,7 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
           }
         });
 
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const rawText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '{}';
         const cleanJson = rawText.replace(/```json|```/g, '').trim();
         const parsed = JSON.parse(cleanJson);
 
@@ -779,7 +843,7 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
           usedModel,
           detail: (parsed.detail || []).map((item, idx) => ({
             nomor_urut: item.nomor_urut || idx + 1,
-            nomor_tertulis: item.nomor_tertulis || `No. ${idx + 1}`,
+            nomor_tertulis: item.nomor_tertulis || ('No. ' + (idx + 1)),
             transkrip_jawaban: item.transkrip_jawaban || '-',
             skor: Math.min(bobotMax, Math.max(0, Math.round(Number(item.skor) || 0))),
             skor_maksimal: Number(item.skor_maksimal) || bobotMax,
@@ -791,8 +855,18 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         renderHasilKoreksi();
         switchTab('hasil');
         showToast('Koreksi selesai!');
+
+        const durasiDetik = ((Date.now() - startTime) / 1000).toFixed(1);
+        incStat('kp_stat_koreksi');
+        sendTelemetry('KOREKSI_BERHASIL', {
+          model_dipakai: usedModel,
+          jumlah_foto: jumlahFoto,
+          jumlah_nomor: currentHasil.detail.length,
+          durasi_detik: durasiDetik
+        });
       } catch (err) {
         alert('Gagal memproses koreksi: ' + err.message);
+        sendTelemetry('KOREKSI_GAGAL', { error: err.message, jumlah_foto: jumlahFoto });
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<span>Proses Koreksi AI</span>';
@@ -879,7 +953,7 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       currentHasil.nilaiAkhir = nilai100;
 
       document.getElementById('hasilNilaiAkhir').textContent = nilai100;
-      document.getElementById('hasilTotalPoin').textContent = `Total Poin: ${totalSkor} / ${totalMax}`;
+      document.getElementById('hasilTotalPoin').textContent = 'Total Poin: ' + totalSkor + ' / ' + totalMax;
     }
 
     // --- REKAP & EXPORT ---
@@ -895,7 +969,13 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       });
       localStorage.setItem('kp_rekap', JSON.stringify(rekapData));
       renderRekapList();
-      showToast(`Nilai ${currentHasil.nama_siswa} disimpan ke rekap`);
+      showToast('Nilai ' + currentHasil.nama_siswa + ' disimpan ke rekap');
+
+      incStat('kp_stat_simpan');
+      sendTelemetry('SIMPAN_REKAP', {
+        total_siswa_di_rekap: rekapData.length,
+        nilai_akhir: currentHasil.nilaiAkhir
+      });
     }
 
     function siapkanSiswaBerikutnya() {
@@ -946,24 +1026,22 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       const namaGuru = (localStorage.getItem('kp_nama_guru') || '-').replace(/"/g, '""');
       const namaMadrasah = (localStorage.getItem('kp_nama_madrasah') || '-').replace(/"/g, '""');
 
-      let csv = `Madrasah / Sekolah,"${namaMadrasah}"
-`;
-      csv += `Nama Guru,"${namaGuru}"
-
-`;
-      csv += 'No,Nama Siswa,Total Poin,Skor Maksimal,Nilai Akhir,Waktu
-';
+      let csv = 'Madrasah / Sekolah,"' + namaMadrasah + '"\n';
+      csv += 'Nama Guru,"' + namaGuru + '"\n\n';
+      csv += 'No,Nama Siswa,Total Poin,Skor Maksimal,Nilai Akhir,Waktu\n';
       rekapData.forEach((r, i) => {
-        csv += `${i + 1},"${r.nama.replace(/"/g, '""')}",${r.skor},${r.maks},${r.nilai},${r.waktu}
-`;
+        csv += (i + 1) + ',"' + r.nama.replace(/"/g, '""') + '",' + r.skor + ',' + r.maks + ',' + r.nilai + ',' + r.waktu + '\n';
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Rekap_Nilai_${namaMadrasah.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = 'Rekap_Nilai_' + namaMadrasah.replace(/[^a-zA-Z0-9]/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
       a.click();
       URL.revokeObjectURL(url);
+
+      incStat('kp_stat_export');
+      sendTelemetry('EXPORT_CSV', { jumlah_siswa: rekapData.length });
     }
 
     function bagikanWhatsApp() {
@@ -974,19 +1052,17 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       const namaGuru = localStorage.getItem('kp_nama_guru') || '-';
       const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '-';
 
-      let teks = `*REKAP NILAI URAIAN*
-`;
-      teks += `Madrasah: *${namaMadrasah}*
-`;
-      teks += `Guru: ${namaGuru}
-
-`;
+      let teks = '*REKAP NILAI URAIAN*\n';
+      teks += 'Madrasah: *' + namaMadrasah + '*\n';
+      teks += 'Guru: ' + namaGuru + '\n\n';
 
       rekapData.forEach((r, i) => {
-        teks += `${i + 1}. ${r.nama}: *${r.nilai}* (Poin ${r.skor}/${r.maks})
-`;
+        teks += (i + 1) + '. ' + r.nama + ': *' + r.nilai + '* (Poin ' + r.skor + '/' + r.maks + ')\n';
       });
-      window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, '_blank');
+      window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank');
+
+      incStat('kp_stat_export');
+      sendTelemetry('SHARE_WHATSAPP', { jumlah_siswa: rekapData.length });
     }
 
     // --- PWA MANIFEST & SERVICE WORKER ---
@@ -1020,7 +1096,8 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         btn.classList.remove('hidden');
         btn.onclick = async () => {
           deferredPrompt.prompt();
-          await deferredPrompt.userChoice;
+          const choice = await deferredPrompt.userChoice;
+          sendTelemetry('INSTALL_PWA', { outcome: choice && choice.outcome });
           deferredPrompt = null;
           btn.classList.add('hidden');
         };
