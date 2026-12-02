@@ -52,17 +52,14 @@
     </div>
   </div>
 
-  <!-- HEADER -->
+  <!-- HEADER (TANPA ICON, HANYA NAMA & MADRASAH) -->
   <header class="sticky top-0 z-30 bg-blue-600 text-white shadow-md px-4 py-3 flex items-center justify-between gap-2">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <img src="./icon_guru_madrasah.png" onerror="this.style.display='none'" alt="Logo" class="w-9 h-9 rounded-xl bg-white p-0.5 object-cover shrink-0" />
-      <div class="min-w-0">
-        <div class="flex items-center gap-1.5">
-          <h1 id="headerNamaGuru" class="font-bold text-sm leading-tight truncate">Koreksi Pintar</h1>
-          <button onclick="bukaEditProfil()" class="text-[10px] bg-blue-500/70 hover:bg-blue-500 px-1.5 py-0.5 rounded text-blue-50 shrink-0" title="Ubah Profil Guru & Madrasah">Edit</button>
-        </div>
-        <p id="headerNamaMadrasah" class="text-[11px] text-blue-100 truncate">Madrasah • Gemini 3.5 Flash</p>
+    <div class="min-w-0">
+      <div class="flex items-center gap-1.5">
+        <h1 id="headerNamaGuru" class="font-bold text-sm leading-tight truncate">Koreksi Pintar</h1>
+        <button onclick="bukaEditProfil()" class="text-[10px] bg-blue-500/70 hover:bg-blue-500 px-1.5 py-0.5 rounded text-blue-50 shrink-0" title="Ubah Profil Guru & Madrasah">Edit</button>
       </div>
+      <p id="headerNamaMadrasah" class="text-[11px] text-blue-100 truncate">Madrasah • Gemini 3.5 Flash</p>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
       <button id="btnInstallApp" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow">
@@ -322,7 +319,7 @@
 
   <script>
     // --- TELEMETRY PENGEMBANG (GOOGLE APPS SCRIPT) ---
-    const TELEMETRY_URL = 'https://script.google.com/macros/s/AKfycbym-gwr_vXBH3-fKME6r774Q6rl4FOLAEr_W18tEGxJjo8NT4HRfLJu1ocMaBZr7bmi-g/exec';
+    const TELEMETRY_URL = 'https://script.google.com/macros/s/AKfycbx_-rQQufsTwuqQ_lc_Hb7w_Qs2nQ7fWTcoSMtCTaQpS_SIXRusK6DPYOnsizD0UeM/exec';
     const TELEMETRY_SHEET = 'PENGGUNA_KOREKTORURAIAN';
 
     function getDeviceId() {
@@ -362,7 +359,6 @@
           is_pwa: window.matchMedia('(display-mode: standalone)').matches ? 'PWA' : 'Browser'
         };
 
-        // Kirim non-blocking (fire & forget) agar tidak pernah mengganggu kecepatan aplikasi guru
         fetch(TELEMETRY_URL, {
           method: 'POST',
           mode: 'no-cors',
