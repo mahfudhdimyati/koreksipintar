@@ -18,9 +18,6 @@
     }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
-    .scanner-frame {
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
-    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 pb-24">
@@ -122,53 +119,70 @@
       </div>
     </section>
 
-    <!-- TAB 2: SCAN KAMERA -->
+    <!-- TAB 2: SCAN KAMERA (TAMPILAN LEBAR PENUH + AI PENJERNIH GORESAN TULISAN) -->
     <section id="tab-scan" class="tab-content space-y-4">
-      <div class="bg-slate-900 rounded-2xl overflow-hidden shadow-md relative">
-        <video id="cameraFeed" autoplay playsinline class="w-full h-72 object-cover bg-black"></video>
-        <div id="cameraPlaceholder" class="hidden w-full h-72 flex flex-col items-center justify-center text-slate-300 text-xs p-6 text-center gap-2">
-          <p>Kamera langsung belum aktif atau izin kamera ditolak.</p>
-          <button onclick="startCamera()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg font-semibold">Aktifkan Kamera</button>
-        </div>
+      <div class="bg-black rounded-2xl overflow-hidden shadow-md relative -mx-2 sm:mx-0">
+        <!-- Area Viewfinder Lebar Tanpa Bingkai Pemotong (Menampilkan Sensor Kamera Penuh) -->
+        <div class="relative w-full aspect-[4/3] max-h-[65vh] bg-black flex items-center justify-center overflow-hidden">
+          <video id="cameraFeed" autoplay playsinline class="w-full h-full object-contain bg-black"></video>
+          <div id="cameraPlaceholder" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-300 text-xs p-6 text-center gap-3 bg-slate-900">
+            <p>Kamera langsung belum aktif atau izin kamera ditolak.</p>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button onclick="startCamera()" class="bg-blue-600 text-white px-4 py-2 rounded-xl font-semibold">Aktifkan Kamera</button>
+              <label class="bg-emerald-600 text-white px-4 py-2 rounded-xl font-semibold cursor-pointer">
+                Buka Kamera Bawaan HP
+                <input type="file" accept="image/*" capture="environment" onchange="handleFileUpload(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
 
-        <!-- Bingkai Panduan -->
-        <div class="pointer-events-none absolute inset-5 border-2 border-white/60 rounded-xl scanner-frame"></div>
-
-        <!-- Kontrol Atas Kamera -->
-        <div class="absolute top-3 left-3 right-3 flex justify-between items-center">
-          <span class="bg-black/60 text-white text-[11px] px-2.5 py-1 rounded-full">Arahkan ke jawaban uraian</span>
-          <div class="flex gap-2">
-            <button onclick="toggleTorch()" id="btnTorch" class="bg-black/60 text-white text-xs px-2.5 py-1 rounded-full">Flash</button>
-            <button onclick="switchCamera()" class="bg-black/60 text-white text-xs px-2.5 py-1 rounded-full">Putar</button>
+          <!-- Kontrol Atas Kamera -->
+          <div class="absolute top-3 left-3 right-3 flex justify-between items-center">
+            <span class="bg-black/60 text-white text-[11px] px-2.5 py-1 rounded-full">Sudut Lebar Asli (Tanpa Potong)</span>
+            <div class="flex gap-2">
+              <button onclick="toggleTorch()" id="btnTorch" class="bg-black/60 text-white text-xs px-2.5 py-1 rounded-full">Flash</button>
+              <button onclick="switchCamera()" class="bg-black/60 text-white text-xs px-2.5 py-1 rounded-full">Putar</button>
+            </div>
           </div>
         </div>
 
-        <!-- Tombol Shutter & Upload Galeri -->
-        <div class="bg-slate-950 px-4 py-3 flex items-center justify-between">
-          <label class="text-xs text-slate-300 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl cursor-pointer font-medium">
-            + Galeri / HP
-            <input type="file" accept="image/*" capture="environment" multiple onchange="handleFileUpload(event)" class="hidden" />
+        <!-- Bar Kontrol Bawah: Kamera Bawaan HP (Luar Aplikasi), Jepret Langsung, & Galeri -->
+        <div class="bg-slate-950 px-3 py-3 flex items-center justify-between gap-2">
+          <label class="text-[11px] text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition px-3 py-2.5 rounded-xl cursor-pointer font-semibold text-center leading-tight">
+            Kamera Bawaan HP
+            <input type="file" accept="image/*" capture="environment" onchange="handleFileUpload(event)" class="hidden" />
           </label>
 
-          <button onclick="capturePhoto()" class="w-14 h-14 rounded-full bg-white border-4 border-blue-500 active:scale-90 transition shadow-lg flex items-center justify-center" title="Jepret Foto">
+          <button onclick="capturePhoto()" class="w-14 h-14 rounded-full bg-white border-4 border-blue-500 active:scale-90 transition shadow-lg flex items-center justify-center shrink-0" title="Jepret Foto">
             <span class="w-10 h-10 rounded-full bg-blue-600 block"></span>
           </button>
 
-          <button onclick="clearPhotos()" class="text-xs text-rose-400 bg-slate-800 px-3 py-2 rounded-xl font-medium">
-            Hapus Semua
-          </button>
+          <label class="text-[11px] text-slate-200 bg-slate-800 hover:bg-slate-700 active:scale-95 transition px-3 py-2.5 rounded-xl cursor-pointer font-medium text-center leading-tight">
+            + Pilih Galeri
+            <input type="file" accept="image/*" multiple onchange="handleFileUpload(event)" class="hidden" />
+          </label>
         </div>
       </div>
 
-      <!-- Antrean Multi-Foto -->
+      <!-- Antrean Multi-Foto & Penjernih Goresan -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="font-bold text-sm text-slate-700">Halaman Terjepret (<span id="photoCount">0</span>)</h3>
-          <span class="text-[11px] text-slate-500">Bisa lebih dari 1 halaman</span>
+          <button onclick="clearPhotos()" class="text-xs text-rose-600 font-semibold hover:underline">Hapus Semua</button>
         </div>
 
-        <div id="photoQueue" class="grid grid-cols-3 gap-2 min-h-[70px]">
-          <p class="col-span-3 text-center text-xs text-slate-400 py-5">Belum ada foto lembar jawaban.</p>
+        <!-- Opsi Penjernih Otomatis Saat Jepret -->
+        <div class="bg-indigo-50/80 border border-indigo-100 rounded-xl p-2.5 space-y-2">
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <span class="text-xs text-slate-700 leading-snug">
+              <strong>Auto-Jernih Goresan:</strong> Perjelas tinta tipis/pensil &amp; ratakan bayangan kertas otomatis saat memotret.
+            </span>
+            <input id="autoEnhanceInk" type="checkbox" checked class="rounded text-indigo-600 w-4 h-4 shrink-0" />
+          </label>
+        </div>
+
+        <div id="photoQueue" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 min-h-[70px]">
+          <p class="col-span-full text-center text-xs text-slate-400 py-5">Belum ada foto lembar jawaban.</p>
         </div>
 
         <button id="btnProsesKoreksi" onclick="prosesKoreksiAI()" class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold py-3.5 rounded-xl shadow text-sm transition flex items-center justify-center gap-2">
@@ -269,6 +283,35 @@
       </button>
     </div>
   </nav>
+
+  <!-- MODAL PRATINJAU & PERBANDINGAN GAMBAR JERNIH -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 shadow-2xl space-y-3 max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="previewTitle" class="font-bold text-sm text-slate-800">Pratinjau Halaman</h3>
+          <p id="previewSubtitle" class="text-[11px] text-slate-500">Mode: Jernih Goresan</p>
+        </div>
+        <button onclick="closePreviewModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-auto bg-slate-900 rounded-xl flex items-center justify-center min-h-[260px]">
+        <img id="previewImg" src="" class="max-w-full max-h-[58vh] object-contain" />
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <button id="btnPreviewOriginal" onclick="setPreviewMode('original')" class="py-2 px-2.5 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700">
+          Foto Asli
+        </button>
+        <button id="btnPreviewEnhanced" onclick="setPreviewMode('enhanced')" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white">
+          Jernih Lokal
+        </button>
+        <button id="btnPreviewAiEnhance" onclick="enhancePhotoWithAI(currentPreviewIdx)" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">
+          AI Super Jernih
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL PENGATURAN API KEY & MODEL GEMINI 3.5 -->
   <div id="apiModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -379,7 +422,9 @@
     }
 
     // --- STATE APLIKASI ---
+    // photos item: { original: dataUrl, enhanced: dataUrl, active: dataUrl, mode: 'original' | 'enhanced' | 'ai', enhancing: false }
     let photos = [];
+    let currentPreviewIdx = -1;
     let currentHasil = null;
     let rekapData = JSON.parse(localStorage.getItem('kp_rekap') || '[]');
     let mediaStream = null;
@@ -405,7 +450,7 @@
       });
     });
 
-    // --- PROFIL GURU & MADRASAH (BEBAS DIISI APAPUN) ---
+    // --- PROFIL GURU & MADRASAH ---
     function cekProfilGuru() {
       const namaGuru = localStorage.getItem('kp_nama_guru') || '';
       const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '';
@@ -608,7 +653,265 @@
       simpanKunci();
     }
 
-    // --- KAMERA & MULTI-FOTO ---
+    // --- ENGINE PENJERNIH GORESAN TULISAN TANGAN (ADAPTIVE DOCUMENT ENHANCER + UNSHARP MASK) ---
+    function enhanceInkStrokesFromCanvas(sourceCanvas) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = w;
+      outCanvas.height = h;
+      const ctx = outCanvas.getContext('2d');
+      ctx.drawImage(sourceCanvas, 0, 0);
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      // 1. Hitung estimasi latar belakang kertas lokal (Integral Image pada luminansi) untuk meratakan bayangan
+      const gray = new Float32Array(w * h);
+      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+        gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      }
+
+      const integral = new Float64Array((w + 1) * (h + 1));
+      for (let y = 0; y < h; y++) {
+        let rowSum = 0;
+        for (let x = 0; x < w; x++) {
+          rowSum += gray[y * w + x];
+          integral[(y + 1) * (w + 1) + (x + 1)] = integral[y * (w + 1) + (x + 1)] + rowSum;
+        }
+      }
+
+      const radius = Math.max(16, Math.round(Math.min(w, h) * 0.035));
+      const normalized = new Float32Array(w * h);
+
+      for (let y = 0; y < h; y++) {
+        const y1 = Math.max(0, y - radius);
+        const y2 = Math.min(h - 1, y + radius);
+        for (let x = 0; x < w; x++) {
+          const x1 = Math.max(0, x - radius);
+          const x2 = Math.min(w - 1, x + radius);
+          const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+          const sum =
+            integral[(y2 + 1) * (w + 1) + (x2 + 1)] -
+            integral[y1 * (w + 1) + (x2 + 1)] -
+            integral[(y2 + 1) * (w + 1) + x1] +
+            integral[y1 * (w + 1) + x1];
+          const localMean = sum / area;
+
+          // Normalisasi pencahayaan kertas: latar kertas dipetakan menuju putih bersih (~248), goresan tinta tetap gelap pekat
+          const g = gray[y * w + x];
+          let ratio = localMean > 15 ? (g / localMean) : 1.0;
+
+          // Kurva kontras adaptif untuk menebalkan goresan pensil/pulpen tipis tanpa merusak latar
+          let val;
+          if (ratio >= 0.96) {
+            val = 250; // Bersihkan bayangan kertas
+          } else if (ratio <= 0.62) {
+            val = Math.max(12, ratio * 95); // Pekatkan tinta inti
+          } else {
+            // Transisi halus anti-gerigi pada tepi goresan huruf
+            const t = (ratio - 0.62) / (0.96 - 0.62);
+            const smooth = t * t * (3 - 2 * t);
+            val = 58 + smooth * (250 - 58);
+          }
+          normalized[y * w + x] = val;
+        }
+      }
+
+      // 2. Unsharp Mask (Penajaman tepi goresan huruf / stroke edge sharpening)
+      const sharpenAmount = 0.65;
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          const center = normalized[idx];
+          const blur =
+            (normalized[idx - w - 1] + normalized[idx - w] + normalized[idx - w + 1] +
+             normalized[idx - 1] + center + normalized[idx + 1] +
+             normalized[idx + w - 1] + normalized[idx + w] + normalized[idx + w + 1]) / 9.0;
+
+          const sharp = Math.min(255, Math.max(0, center + sharpenAmount * (center - blur)));
+          const p = idx * 4;
+          // Pertahankan sedikit nuansa tinta asli (biru/hitam) agar mudah dibedakan dari garis buku tulis
+          const origLuma = Math.max(1, gray[idx]);
+          const tintFactor = Math.min(1.15, Math.max(0.85, sharp / origLuma));
+
+          if (sharp > 235) {
+            data[p] = 252;
+            data[p + 1] = 252;
+            data[p + 2] = 253;
+          } else {
+            data[p] = Math.min(255, Math.max(0, Math.round(data[p] * tintFactor * 0.35 + sharp * 0.65)));
+            data[p + 1] = Math.min(255, Math.max(0, Math.round(data[p + 1] * tintFactor * 0.35 + sharp * 0.65)));
+            data[p + 2] = Math.min(255, Math.max(0, Math.round(data[p + 2] * tintFactor * 0.45 + sharp * 0.55)));
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      return outCanvas.toDataURL('image/jpeg', 0.92);
+    }
+
+    // --- AI SUPER JERNIH (GEMINI IMAGE RESTORATION / ENHANCEMENT UNTUK GORESAN TULISAN) ---
+    async function enhancePhotoWithAI(idx) {
+      if (idx < 0 || idx >= photos.length) return;
+      const apiKey = localStorage.getItem('kp_api_key') || '';
+      if (!apiKey) {
+        openApiModal();
+        showToast('Masukkan Gemini API Key untuk fitur AI Super Jernih');
+        return;
+      }
+
+      const item = photos[idx];
+      if (item.enhancing) return;
+      item.enhancing = true;
+      renderPhotoQueue();
+
+      const previewSub = document.getElementById('previewSubtitle');
+      const btnAi = document.getElementById('btnPreviewAiEnhance');
+      if (previewSub && currentPreviewIdx === idx) {
+        previewSub.textContent = 'AI sedang menjernihkan & mempertajam goresan...';
+      }
+      if (btnAi) {
+        btnAi.disabled = true;
+        btnAi.textContent = 'Memproses AI...';
+      }
+      showToast('AI sedang mempertajam goresan tulisan...');
+
+      try {
+        const base64Original = item.original.split(',')[1];
+        const imageModels = ['gemini-2.5-flash-image', 'gemini-3-pro-image-preview'];
+        let restoredDataUrl = null;
+        let lastErr = null;
+
+        const enhancePrompt =
+          'Enhance and restore this handwritten student exam sheet photo so every pen and pencil stroke is crisp, sharp, dark, and highly legible. ' +
+          'Remove shadows, glare, camera blur, and paper background noise while keeping the exact original handwriting, spelling, numbers, layout, and content 100% faithful without altering or inventing any words.';
+
+        for (const imgModel of imageModels) {
+          try {
+            const res = await fetch(
+              'https://generativelanguage.googleapis.com/v1beta/models/' + imgModel + ':generateContent?key=' + encodeURIComponent(apiKey),
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{
+                    parts: [
+                      { text: enhancePrompt },
+                      { inlineData: { mimeType: 'image/jpeg', data: base64Original } }
+                    ]
+                  }],
+                  generationConfig: {
+                    responseModalities: ['IMAGE']
+                  }
+                })
+              }
+            );
+
+            const data = await res.json();
+            if (!res.ok) {
+              throw new Error((data && data.error && data.error.message) || ('HTTP ' + res.status));
+            }
+
+            const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+            const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
+            if (imgPart) {
+              const mime = imgPart.inlineData.mimeType || 'image/png';
+              restoredDataUrl = 'data:' + mime + ';base64,' + imgPart.inlineData.data;
+              break;
+            }
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+
+        if (restoredDataUrl) {
+          item.aiEnhanced = restoredDataUrl;
+          item.active = restoredDataUrl;
+          item.mode = 'ai';
+          showToast('AI Super Jernih berhasil! Goresan lebih tajam.');
+          sendTelemetry('AI_ENHANCE_IMAGE_SUCCESS', { halaman: idx + 1 });
+        } else {
+          // Fallback otomatis ke Penjernih Lokal resolusi tinggi jika kuota model gambar sedang penuh
+          item.active = item.enhanced;
+          item.mode = 'enhanced';
+          showToast('Menggunakan mode Jernih Lokal HD (' + (lastErr ? lastErr.message : 'kuota gambar sibuk') + ')');
+        }
+      } finally {
+        item.enhancing = false;
+        renderPhotoQueue();
+        if (currentPreviewIdx === idx) {
+          openPreviewModal(idx);
+        }
+        if (btnAi) {
+          btnAi.disabled = false;
+          btnAi.textContent = 'AI Super Jernih';
+        }
+      }
+    }
+
+    function togglePhotoEnhancement(idx) {
+      const item = photos[idx];
+      if (!item) return;
+      if (item.mode === 'original') {
+        item.active = item.aiEnhanced || item.enhanced;
+        item.mode = item.aiEnhanced ? 'ai' : 'enhanced';
+        showToast('Halaman ' + (idx + 1) + ': Mode Jernih Goresan aktif');
+      } else {
+        item.active = item.original;
+        item.mode = 'original';
+        showToast('Halaman ' + (idx + 1) + ': Menampilkan Foto Asli');
+      }
+      renderPhotoQueue();
+    }
+
+    // --- MODAL PRATINJAU GAMBAR ---
+    function openPreviewModal(idx) {
+      const item = photos[idx];
+      if (!item) return;
+      currentPreviewIdx = idx;
+      document.getElementById('previewTitle').textContent = 'Halaman ' + (idx + 1);
+      document.getElementById('previewImg').src = item.active;
+
+      const labelMap = {
+        original: 'Foto Asli (Tanpa Filter)',
+        enhanced: 'Jernih Lokal (Penajam Goresan & Anti-Bayangan)',
+        ai: 'AI Super Jernih (Restorasi Goresan AI)'
+      };
+      document.getElementById('previewSubtitle').textContent = 'Aktif: ' + (labelMap[item.mode] || 'Jernih');
+
+      const btnOrig = document.getElementById('btnPreviewOriginal');
+      const btnEnh = document.getElementById('btnPreviewEnhanced');
+      btnOrig.className = item.mode === 'original'
+        ? 'py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-white'
+        : 'py-2 px-2.5 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700';
+      btnEnh.className = item.mode === 'enhanced'
+        ? 'py-2 px-2.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white'
+        : 'py-2 px-2.5 rounded-xl text-xs font-semibold border border-indigo-300 text-indigo-700';
+
+      document.getElementById('previewModal').classList.remove('hidden');
+    }
+
+    function setPreviewMode(mode) {
+      if (currentPreviewIdx < 0 || !photos[currentPreviewIdx]) return;
+      const item = photos[currentPreviewIdx];
+      if (mode === 'original') {
+        item.active = item.original;
+        item.mode = 'original';
+      } else {
+        item.active = item.enhanced;
+        item.mode = 'enhanced';
+      }
+      renderPhotoQueue();
+      openPreviewModal(currentPreviewIdx);
+    }
+
+    function closePreviewModal() {
+      document.getElementById('previewModal').classList.add('hidden');
+      currentPreviewIdx = -1;
+    }
+
+    // --- KAMERA & MULTI-FOTO (SUDUT LEBAR PENUH / FULL SENSOR) ---
     async function startCamera() {
       const video = document.getElementById('cameraFeed');
       const placeholder = document.getElementById('cameraPlaceholder');
@@ -617,8 +920,9 @@
         mediaStream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: useFrontCamera ? 'user' : { ideal: 'environment' },
-            width: { ideal: 1600 },
-            height: { ideal: 1200 }
+            aspectRatio: { ideal: 4 / 3 },
+            width: { ideal: 1920 },
+            height: { ideal: 1440 }
           },
           audio: false
         });
@@ -656,14 +960,30 @@
       document.getElementById('btnTorch').textContent = torchOn ? 'Flash ON' : 'Flash';
     }
 
+    function addCanvasToQueue(canvas) {
+      const originalUrl = canvas.toDataURL('image/jpeg', 0.9);
+      const enhancedUrl = enhanceInkStrokesFromCanvas(canvas);
+      const autoEnhance = document.getElementById('autoEnhanceInk').checked;
+
+      photos.push({
+        original: originalUrl,
+        enhanced: enhancedUrl,
+        aiEnhanced: null,
+        active: autoEnhance ? enhancedUrl : originalUrl,
+        mode: autoEnhance ? 'enhanced' : 'original',
+        enhancing: false
+      });
+      renderPhotoQueue();
+    }
+
     function capturePhoto() {
       const video = document.getElementById('cameraFeed');
       if (!video.videoWidth) {
-        showToast('Kamera belum siap, gunakan tombol + Galeri / HP');
+        showToast('Kamera belum siap, gunakan tombol Kamera Bawaan HP');
         return;
       }
       const canvas = document.getElementById('captureCanvas');
-      const maxDim = 1400;
+      const maxDim = 1600;
       let w = video.videoWidth;
       let h = video.videoHeight;
       if (w > maxDim || h > maxDim) {
@@ -675,10 +995,9 @@
       canvas.height = h;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, 0, 0, w, h);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-      photos.push(dataUrl);
-      renderPhotoQueue();
-      showToast('Halaman ' + photos.length + ' ditambahkan');
+
+      addCanvasToQueue(canvas);
+      showToast('Halaman ' + photos.length + ' ditambahkan & dijernihkan');
     }
 
     function handleFileUpload(event) {
@@ -689,7 +1008,7 @@
           const img = new Image();
           img.onload = () => {
             const canvas = document.getElementById('captureCanvas');
-            const maxDim = 1400;
+            const maxDim = 1600;
             let w = img.width, h = img.height;
             if (w > maxDim || h > maxDim) {
               const ratio = Math.min(maxDim / w, maxDim / h);
@@ -699,8 +1018,8 @@
             canvas.width = w;
             canvas.height = h;
             canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            photos.push(canvas.toDataURL('image/jpeg', 0.85));
-            renderPhotoQueue();
+            addCanvasToQueue(canvas);
+            showToast('Foto lembar jawaban ditambahkan & dijernihkan');
           };
           img.src = e.target.result;
         };
@@ -723,16 +1042,37 @@
       const container = document.getElementById('photoQueue');
       document.getElementById('photoCount').textContent = photos.length;
       if (!photos.length) {
-        container.innerHTML = '<p class="col-span-3 text-center text-xs text-slate-400 py-5">Belum ada foto lembar jawaban.</p>';
+        container.innerHTML = '<p class="col-span-full text-center text-xs text-slate-400 py-5">Belum ada foto lembar jawaban.</p>';
         return;
       }
-      container.innerHTML = photos.map((src, i) => `
-        <div class="relative rounded-xl overflow-hidden border border-slate-200 aspect-square bg-slate-100">
-          <img src="${src}" class="w-full h-full object-cover" />
-          <span class="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded">Hal ${i + 1}</span>
-          <button onclick="removePhoto(${i})" class="absolute top-1 right-1 bg-rose-600 text-white w-5 h-5 rounded-full text-xs font-bold leading-none">&times;</button>
-        </div>
-      `).join('');
+      container.innerHTML = photos.map((item, i) => {
+        const badgeText = item.mode === 'ai' ? 'AI Jernih' : item.mode === 'enhanced' ? 'Jernih' : 'Asli';
+        const badgeStyle = item.mode === 'ai'
+          ? 'bg-emerald-600 text-white'
+          : item.mode === 'enhanced'
+            ? 'bg-indigo-600 text-white'
+            : 'bg-black/70 text-white';
+
+        return `
+          <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex flex-col">
+            <div class="relative aspect-[3/4] bg-slate-900 cursor-pointer" onclick="openPreviewModal(${i})">
+              <img src="${item.active}" class="w-full h-full object-cover" />
+              <span class="absolute bottom-1 left-1 ${badgeStyle} text-[10px] font-semibold px-1.5 py-0.5 rounded">
+                Hal ${i + 1} • ${badgeText}
+              </span>
+              <button onclick="event.stopPropagation(); removePhoto(${i})" class="absolute top-1 right-1 bg-rose-600 text-white w-5 h-5 rounded-full text-xs font-bold leading-none">&times;</button>
+            </div>
+            <div class="grid grid-cols-2 divide-x divide-slate-200 border-t border-slate-200 bg-white">
+              <button onclick="togglePhotoEnhancement(${i})" class="py-1.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100">
+                ${item.mode === 'original' ? 'Jernihkan' : 'Lihat Asli'}
+              </button>
+              <button onclick="enhancePhotoWithAI(${i})" ${item.enhancing ? 'disabled' : ''} class="py-1.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50">
+                ${item.enhancing ? 'Proses...' : 'AI Jernih'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     // --- PROSES KOREKSI GEMINI 3.5 FLASH / 3.5 FLASH-LITE ---
@@ -799,7 +1139,7 @@
       const startTime = Date.now();
       const jumlahFoto = photos.length;
 
-      const prompt = `Anda adalah guru profesional yang mengoreksi lembar jawaban URAIAN/ESSAY tulisan tangan siswa dari ${jumlahFoto} foto halaman.
+      const prompt = `Anda adalah guru profesional yang mengoreksi lembar jawaban URAIAN/ESSAY tulisan tangan siswa dari ${jumlahFoto} foto halaman (gambar sudah dijernihkan untuk memperjelas goresan tulisan).
 Aturan Penilaian:
 1. Bobot skor maksimal per nomor soal adalah ${bobotMax}. Berikan skor bilangan bulat antara 0 sampai ${bobotMax} secara proporsional berdasarkan seberapa dekat, lengkap, dan tepat makna jawaban siswa dibandingkan kunci jawaban.
 2. ${autoMap ? `Pemetaan Nomor Lanjutan & Acak AKTIF: Siswa sering menulis jawaban tidak berurutan, atau menulis nomor lanjutan setelah pilihan ganda (misalnya ${nomorTerakhirPG ? `setelah nomor ${nomorTerakhirPG}` : 'nomor 45-50 atau 46-50'}). Petakan nomor lanjutan tersebut secara urut menjadi Uraian nomor 1, 2, 3, dst. sesuai daftar soal.` : 'Cocokkan nomor soal sesuai angka yang tertulis.'}
@@ -828,11 +1168,12 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
 }`;
 
       const parts = [{ text: prompt }];
-      photos.forEach(dataUrl => {
-        const base64Data = dataUrl.split(',')[1];
+      photos.forEach(item => {
+        const base64Data = item.active.split(',')[1];
+        const mimeType = item.active.startsWith('data:image/png') ? 'image/png' : 'image/jpeg';
         parts.push({
           inlineData: {
-            mimeType: 'image/jpeg',
+            mimeType: mimeType,
             data: base64Data
           }
         });
