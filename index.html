@@ -75,6 +75,7 @@
       <div class="flex items-center gap-1.5">
         <h1 id="headerNamaGuru" class="font-bold text-sm leading-tight truncate">Koreksi Pintar</h1>
         <button onclick="bukaEditProfil()" class="text-[10px] bg-blue-500/70 hover:bg-blue-500 px-1.5 py-0.5 rounded text-blue-50 shrink-0" title="Ubah Profil Guru & Madrasah">Edit</button>
+        <button onclick="kunciLayarWelcome()" class="text-[10px] bg-rose-500/80 hover:bg-rose-500 px-1.5 py-0.5 rounded text-white shrink-0" title="Kembali ke Layar Awal">Keluar</button>
       </div>
       <p id="headerNamaMadrasah" class="text-[11px] text-blue-100 truncate">Madrasah • Gemini 3.5 Flash</p>
     </div>
@@ -711,11 +712,18 @@
       document.getElementById('gateNamaMadrasah').value = namaMadrasah;
 
       if (namaGuru || namaMadrasah) {
-        document.getElementById('welcomeGate').classList.add('hidden');
         renderProfilUI();
-      } else {
-        document.getElementById('welcomeGate').classList.remove('hidden');
       }
+      // Selalu tampilkan Welcome Gate setiap kali aplikasi dibuka/dimuat ulang
+      document.getElementById('welcomeGate').classList.remove('hidden');
+    }
+
+    function kunciLayarWelcome() {
+      stopCamera();
+      document.getElementById('gateNamaGuru').value = localStorage.getItem('kp_nama_guru') || '';
+      document.getElementById('gateNamaMadrasah').value = localStorage.getItem('kp_nama_madrasah') || '';
+      document.getElementById('welcomeGate').classList.remove('hidden');
+      showToast('Layar terkunci. Klik Masuk untuk melanjutkan.');
     }
 
     function simpanProfilGuru(event) {
