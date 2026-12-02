@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+html_content = r'''<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
@@ -18,6 +18,8 @@
     }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 pb-24">
@@ -70,13 +72,61 @@
   </header>
 
   <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg transition-opacity"></div>
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg transition-opacity text-center max-w-[90vw]"></div>
 
   <!-- MAIN CONTAINER -->
   <main class="max-w-xl mx-auto p-4 space-y-4">
 
-    <!-- TAB 1: KUNCI JAWABAN -->
+    <!-- TAB 1: KUNCI JAWABAN & MASTER DATA -->
     <section id="tab-kunci" class="tab-content active space-y-4">
+
+      <!-- KARTU 1: PAKET MAPEL & KELAS TERSIMPAN (KOMBINASI TOMBOL CEPAT + DROPDOWN) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-sm text-slate-800">Paket Mapel &amp; Kelas</h2>
+            <p class="text-[11px] text-slate-500">Pilih cepat paket soal atau simpan paket baru</p>
+          </div>
+          <button onclick="openMasterSiswaModal()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 shrink-0">
+            <span>Master Siswa</span>
+            <span id="badgeMasterCount" class="bg-indigo-600 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+          </button>
+        </div>
+
+        <!-- Bar Tombol Cepat (Chip Horizontal) -->
+        <div id="presetQuickChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <!-- Bar Dropdown Semua Paket + Hapus -->
+        <div class="flex items-center gap-2">
+          <select id="presetDropdown" onchange="pilihPaketDariDropdown(this.value)" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">-- Pilih Paket Mapel &amp; Kelas Tersimpan --</option>
+          </select>
+          <button type="button" onclick="hapusPaketAktif()" id="btnHapusPaket" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold px-3 py-2 rounded-xl shrink-0" title="Hapus paket terpilih">
+            Hapus
+          </button>
+        </div>
+
+        <!-- Input Nama Mapel & Kelas Aktif -->
+        <div class="grid grid-cols-5 gap-2.5 pt-1 border-t border-slate-100">
+          <div class="col-span-3">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Mata Pelajaran</label>
+            <input id="inputMapel" type="text" placeholder="Misal: PAI / IPA / Fikih" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Kelas</label>
+            <input id="inputKelas" type="text" list="listKelasTersedia" placeholder="Misal: VII / IX B" oninput="onKelasInputChange()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <datalist id="listKelasTersedia"></datalist>
+          </div>
+        </div>
+
+        <!-- Indikator Master Siswa untuk Kelas yang Sedang Dipilih -->
+        <div id="infoKelasMasterBar" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between text-[11px]">
+          <span id="infoKelasMasterText" class="text-slate-600">Isi Kelas untuk mengaktifkan filter otomatis nama siswa.</span>
+          <button type="button" onclick="openMasterSiswaModal()" class="text-blue-600 font-bold hover:underline shrink-0 ml-2">Kelola Data →</button>
+        </div>
+      </div>
+
+      <!-- KARTU 2: PENGATURAN PENILAIAN -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="font-bold text-sm text-slate-700">Pengaturan Penilaian Uraian</h2>
@@ -102,6 +152,7 @@
         </label>
       </div>
 
+      <!-- KARTU 3: SOAL & KUNCI JAWABAN -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">1. Daftar Soal Uraian</label>
@@ -113,14 +164,30 @@
           <textarea id="inputKunci" rows="5" placeholder="Contoh:&#10;1. Proses pembentukan glukosa dan oksigen dari CO2 dan air dengan bantuan cahaya matahari dan klorofil.&#10;2. Konsentrasi, suhu, luas permukaan, dan katalis.&#10;..." class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
 
-        <button onclick="simpanKunci(); switchTab('scan')" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold py-3 rounded-xl shadow text-sm transition">
-          Simpan &amp; Lanjut Scan Kamera →
-        </button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="simpanSebagaiPaketBaru()" class="w-full bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-semibold py-3 rounded-xl shadow text-xs transition">
+            Simpan Sebagai Paket Mapel/Kelas
+          </button>
+          <button type="button" onclick="simpanKunci(true); switchTab('scan')" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold py-3 rounded-xl shadow text-xs transition">
+            Simpan &amp; Lanjut Scan →
+          </button>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 2: SCAN KAMERA (TAMPILAN LEBAR PENUH + ANTREAN PARALEL CEPAT) -->
+    <!-- TAB 2: SCAN KAMERA (TAMPILAN LEBAR PENUH + AUTOCOMPLETE SISWA PER KELAS + ANTREAN PARALEL) -->
     <section id="tab-scan" class="tab-content space-y-4">
+      <!-- Banner Mapel & Kelas Aktif di Layar Scan -->
+      <div class="bg-blue-600 text-white rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[10px] text-blue-100 uppercase font-semibold">Sedang Mengoreksi</p>
+          <p id="scanActiveMapelKelas" class="text-xs font-extrabold truncate">Umum • Semua Kelas</p>
+        </div>
+        <button onclick="switchTab('kunci')" class="bg-blue-700 hover:bg-blue-800 text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-blue-400/40 shrink-0">
+          Ganti Mapel/Kelas
+        </button>
+      </div>
+
       <div class="bg-black rounded-2xl overflow-hidden shadow-md relative -mx-2 sm:mx-0">
         <div class="relative w-full aspect-[4/3] max-h-[65vh] bg-black flex items-center justify-center overflow-hidden">
           <video id="cameraFeed" autoplay playsinline class="w-full h-full object-contain bg-black"></video>
@@ -161,22 +228,35 @@
         </div>
       </div>
 
-      <!-- Antrean Multi-Foto & Input Nama Siswa Cepat -->
+      <!-- Antrean Multi-Foto & Input Nama Siswa Cepat (Dengan Autocomplete Master Siswa per Kelas) -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="font-bold text-sm text-slate-700">Halaman Siswa Saat Ini (<span id="photoCount">0</span>)</h3>
           <button onclick="clearPhotos()" class="text-xs text-rose-600 font-semibold hover:underline">Hapus Semua</button>
         </div>
 
-        <!-- Kolom Isi Nama Siswa Cepat (Opsional, jika kosong AI otomatis baca dari kertas) -->
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
-          <label class="block text-[11px] font-bold text-slate-700">Nama Siswa (Opsional — kosongkan agar dibaca otomatis dari foto)</label>
+        <!-- Kolom Isi Nama Siswa Cepat + Dropdown Saran Otomatis Terfilter Kelas Aktif -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5 relative">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-[11px] font-bold text-slate-700">Cari / Isi Nama Siswa</label>
+            <span id="scanFilterKelasBadge" class="text-[10px] font-semibold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">Semua Kelas</span>
+          </div>
           <div class="flex gap-2">
-            <input id="scanNamaSiswa" type="text" placeholder="Ketik nama siswa di sini..." class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <button type="button" onclick="document.getElementById('scanNamaSiswa').focus()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl shrink-0">
+            <div class="relative flex-1">
+              <input id="scanNamaSiswa" type="text" autocomplete="off"
+                placeholder="Ketik 2-3 huruf nama / no. peserta..."
+                oninput="handleStudentSearch(this.value, 'scan')"
+                onfocus="handleStudentSearch(this.value, 'scan')"
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <input id="scanNomorPeserta" type="hidden" />
+              <!-- Kotak Saran Autocomplete -->
+              <div id="scanStudentSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 z-40 bg-white border border-slate-200 rounded-xl shadow-xl max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
+            </div>
+            <button type="button" onclick="fokusInputNamaScan()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-2 rounded-xl shrink-0">
               Isi Nama
             </button>
           </div>
+          <p id="scanSelectedNoPesertaInfo" class="hidden text-[10px] text-emerald-700 font-semibold px-1"></p>
         </div>
 
         <!-- Opsi Penjernih Otomatis Saat Jepret -->
@@ -193,7 +273,7 @@
           <p class="col-span-full text-center text-xs text-slate-400 py-5">Belum ada foto lembar jawaban.</p>
         </div>
 
-        <!-- Tombol Aksi Paralel (Langsung Kirim ke Antrean Latar Belakang & Siap Scan Siswa Berikutnya) -->
+        <!-- Tombol Aksi Paralel -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
           <button id="btnKirimLatar" onclick="kirimKeAntreanLatar(true)" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3.5 px-3 rounded-xl shadow text-xs transition flex items-center justify-center gap-1.5">
             <span>Koreksi di Latar &amp; Scan Berikutnya →</span>
@@ -217,7 +297,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: HASIL KOREKSI (MENDUKUNG BANYAK SISWA DARI ANTREAN PARALEL) -->
+    <!-- TAB 3: HASIL KOREKSI -->
     <section id="tab-hasil" class="tab-content space-y-4">
       <!-- Bar Pemilih Siswa Jika Ada Beberapa Hasil dari Antrean Paralel -->
       <div id="hasilBatchBar" class="hidden bg-white rounded-2xl p-3 shadow-sm border border-slate-200 space-y-2">
@@ -239,11 +319,19 @@
         <!-- Ringkasan Skor Perolehan -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex-1">
-              <label class="text-[11px] text-slate-500 block">Nama Siswa</label>
-              <input id="hasilNamaSiswa" type="text" oninput="syncNamaSiswaAktif(this.value)" class="font-bold text-base text-slate-800 border-b border-slate-300 focus:border-blue-600 focus:outline-none w-full py-0.5" />
+            <div class="flex-1 relative">
+              <div class="flex items-center gap-1.5">
+                <label class="text-[11px] text-slate-500">Nama Siswa</label>
+                <span id="hasilMapelKelasBadge" class="text-[10px] bg-blue-50 text-blue-700 font-semibold px-1.5 py-0.2 rounded"></span>
+              </div>
+              <input id="hasilNamaSiswa" type="text" autocomplete="off"
+                oninput="syncNamaSiswaAktif(this.value); handleStudentSearch(this.value, 'hasil')"
+                onfocus="handleStudentSearch(this.value, 'hasil')"
+                class="font-bold text-base text-slate-800 border-b border-slate-300 focus:border-blue-600 focus:outline-none w-full py-0.5" />
+              <div id="hasilStudentSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 z-40 bg-white border border-slate-200 rounded-xl shadow-xl max-h-44 overflow-y-auto divide-y divide-slate-100"></div>
+              <p id="hasilNoPesertaText" class="text-[11px] text-slate-500 mt-0.5"></p>
             </div>
-            <div class="text-right bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl">
+            <div class="text-right bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl shrink-0">
               <span class="text-[10px] font-semibold text-blue-600 uppercase block">Skor Perolehan</span>
               <span id="hasilNilaiAkhir" class="text-2xl font-extrabold text-blue-700">0</span>
             </div>
@@ -277,17 +365,31 @@
           <div class="text-xs space-y-0.5 min-w-0">
             <p class="font-bold text-slate-800 truncate" id="rekapInfoMadrasah">-</p>
             <p class="text-slate-600 truncate" id="rekapInfoGuru">Guru: -</p>
+            <p class="text-blue-700 font-semibold truncate" id="rekapInfoMapelKelas">Mapel &amp; Kelas: -</p>
           </div>
           <button onclick="bukaEditProfil()" class="text-[11px] text-blue-600 font-semibold hover:underline shrink-0">Ubah</button>
         </div>
 
-        <div class="flex items-center justify-between">
-          <h2 class="font-bold text-sm text-slate-700">Daftar Skor Siswa (<span id="rekapCount">0</span>)</h2>
-          <button onclick="hapusSemuaRekap()" class="text-xs text-rose-600 hover:underline">Reset Rekap</button>
+        <!-- Filter Tampilan Rekap Berdasarkan Kelas/Mapel -->
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-bold text-sm text-slate-700">Daftar Skor (<span id="rekapCount">0</span>)</h2>
+          <div class="flex items-center gap-2">
+            <select id="rekapFilterScope" onchange="renderRekapList()" class="bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700">
+              <option value="active">Mapel/Kelas Aktif</option>
+              <option value="all">Semua Tersimpan</option>
+            </select>
+            <button onclick="hapusSemuaRekap()" class="text-xs text-rose-600 hover:underline">Reset</button>
+          </div>
         </div>
 
         <div id="rekapList" class="divide-y divide-slate-100">
           <p class="text-xs text-slate-400 text-center py-6">Belum ada data siswa yang disimpan.</p>
+        </div>
+
+        <!-- Daftar Siswa di Kelas Aktif yang Belum Dikoreksi (Jika Ada Master Siswa) -->
+        <div id="belumDikoreksiBox" class="hidden bg-amber-50/80 border border-amber-200 rounded-xl p-3 space-y-1.5">
+          <p class="text-xs font-bold text-amber-800">Belum Masuk Rekap (<span id="belumDikoreksiCount">0</span> Siswa):</p>
+          <p id="belumDikoreksiList" class="text-[11px] text-amber-900 leading-relaxed"></p>
         </div>
 
         <div class="grid grid-cols-2 gap-2 pt-2">
@@ -321,6 +423,68 @@
       </button>
     </div>
   </nav>
+
+  <!-- MODAL DATA MASTER SISWA (SINKRON GOOGLE SHEETS MASTER_SISWA + PASTE MANUAL) -->
+  <div id="masterSiswaModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 shadow-2xl space-y-3.5 max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div>
+          <h3 class="font-bold text-base text-slate-800">Data Master Siswa</h3>
+          <p class="text-[11px] text-slate-500">Otomatis memfilter pencarian nama sesuai Kelas aktif</p>
+        </div>
+        <button onclick="closeMasterSiswaModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="overflow-y-auto space-y-3.5 pr-0.5 flex-1">
+        <!-- Jalur 1: Tarik Langsung dari Tab MASTER_SISWA Google Sheets -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-emerald-900">1. Sinkron dari Google Sheets</p>
+              <p class="text-[11px] text-emerald-700">Ambil otomatis kolom Nama Siswa, Nomor Peserta, &amp; Kelas dari tab <strong>MASTER_SISWA</strong></p>
+            </div>
+            <button type="button" id="btnSyncSheets" onclick="syncMasterSiswaFromSheets()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl shadow shrink-0">
+              Tarik Data
+            </button>
+          </div>
+          <p id="syncSheetsFeedback" class="hidden text-[11px] font-medium text-emerald-800 bg-white/80 rounded-lg px-2.5 py-1.5"></p>
+        </div>
+
+        <!-- Jalur 2: Copy-Paste Manual dari Excel / Google Sheets -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <p class="text-xs font-bold text-slate-800">2. Copy-Paste dari Excel / Google Sheets</p>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            Blok dan salin baris dari sheet <strong>MASTER_SISWA</strong> (Kolom: <em>Nama Siswa</em>, <em>Nomor Peserta</em>, <em>Kelas</em>) atau daftar nama per baris lalu tempel di bawah:
+          </p>
+          <div class="flex items-center gap-2">
+            <label class="text-[11px] font-semibold text-slate-600 shrink-0">Default Kelas (jika tanpa kolom kelas):</label>
+            <input id="masterDefaultKelas" type="text" placeholder="Misal: VII" class="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-semibold" />
+          </div>
+          <textarea id="inputPasteMasterSiswa" rows="4" placeholder="Contoh tempel langsung dari Google Sheets:&#10;AHMAD HIDIY GHOFARUL IKHSAN	003/VII/ASAS/Des/2627	VII&#10;AISYAH ELYSIA AZIZA	004/VII/ASAS/Des/2627	VII&#10;AISHA PUTRI AMALIA	087/IXB/PSAS/Des/2627	IX B" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="imporPasteMasterSiswa(false)" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+              + Tambahkan ke Master
+            </button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Data Master Tersimpan per Kelas -->
+        <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-slate-800">Ringkasan Tersimpan (<span id="masterTotalModalCount">0</span> Siswa)</p>
+            <button type="button" onclick="hapusSemuaMasterSiswa()" class="text-[11px] text-rose-600 font-semibold hover:underline">Hapus Semua</button>
+          </div>
+          <div id="masterKelasSummaryList" class="space-y-1.5 text-xs text-slate-600">
+            <p class="text-slate-400 text-[11px]">Belum ada data master siswa.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-1 border-t border-slate-100 flex justify-end">
+        <button onclick="closeMasterSiswaModal()" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-xl">Selesai</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL PRATINJAU & PERBANDINGAN GAMBAR JERNIH -->
   <div id="previewModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-center justify-center p-3">
@@ -399,7 +563,7 @@
   <canvas id="captureCanvas" class="hidden"></canvas>
 
   <script>
-    // --- TELEMETRY PENGEMBANG (GOOGLE APPS SCRIPT) ---
+    // --- TELEMETRY & GOOGLE SHEETS ENDPOINT ---
     const TELEMETRY_URL = 'https://script.google.com/macros/s/AKfycbx_-rQQufsTwuqQ_lc_Hb7w_Qs2nQ7fWTcoSMtCTaQpS_SIXRusK6DPYOnsizD0UeM/exec';
     const TELEMETRY_SHEET = 'PENGGUNA_KOREKTORURAIAN';
 
@@ -459,14 +623,24 @@
       return val;
     }
 
-    // --- STATE APLIKASI & ANTREAN PARALEL ---
+    // --- STATE APLIKASI, PAKET MAPEL/KELAS, MASTER SISWA & ANTREAN PARALEL ---
     let photos = [];
     let currentPreviewIdx = -1;
-    let backgroundJobs = []; // { id, label, namaManual, status: 'processing'|'done'|'error', errorMsg, hasil }
-    let completedBatch = []; // Daftar objek hasil koreksi yang sudah selesai dan siap ditinjau/disimpan
+    let backgroundJobs = [];
+    let completedBatch = [];
     let activeBatchIndex = -1;
     let currentHasil = null;
+
+    // Paket Kunci Tersimpan: [{ id, mapel, kelas, bobot, pgLast, autoMap, soal, kunci, updatedAt }]
+    let savedPresets = JSON.parse(localStorage.getItem('kp_presets') || '[]');
+    let activePresetId = localStorage.getItem('kp_active_preset_id') || '';
+
+    // Master Siswa: [{ nama, noPeserta, kelas }]
+    let masterSiswaList = JSON.parse(localStorage.getItem('kp_master_siswa') || '[]');
+
+    // Rekap Nilai: [{ nama, noPeserta, mapel, kelas, skor, maks, nilai, waktu }]
     let rekapData = JSON.parse(localStorage.getItem('kp_rekap') || '[]');
+
     let mediaStream = null;
     let useFrontCamera = false;
     let torchOn = false;
@@ -476,8 +650,21 @@
     window.addEventListener('DOMContentLoaded', () => {
       cekProfilGuru();
       loadSavedSettings();
+      renderPresetsUI();
+      updateMasterSiswaUI();
+      updateActiveMapelKelasBadges();
       renderRekapList();
       registerPWA();
+
+      // Tutup kotak autocomplete saat klik di luar
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#scanNamaSiswa') && !e.target.closest('#scanStudentSuggestions')) {
+          document.getElementById('scanStudentSuggestions').classList.add('hidden');
+        }
+        if (!e.target.closest('#hasilNamaSiswa') && !e.target.closest('#hasilStudentSuggestions')) {
+          document.getElementById('hasilStudentSuggestions').classList.add('hidden');
+        }
+      });
 
       const isFirstTime = !localStorage.getItem('kp_first_seen');
       if (isFirstTime) {
@@ -486,7 +673,9 @@
       const openCount = incStat('kp_stat_open');
       sendTelemetry(isFirstTime ? 'FIRST_OPEN' : 'REPEAT_OPEN', {
         kunjungan_ke: openCount,
-        rekap_tersimpan: rekapData.length
+        rekap_tersimpan: rekapData.length,
+        paket_tersimpan: savedPresets.length,
+        master_siswa: masterSiswaList.length
       });
     });
 
@@ -555,6 +744,8 @@
       document.getElementById('autoFallbackModel').checked = savedFallback;
       updateHeaderBadge(savedKey, savedModel);
 
+      document.getElementById('inputMapel').value = localStorage.getItem('kp_mapel') || '';
+      document.getElementById('inputKelas').value = localStorage.getItem('kp_kelas') || '';
       document.getElementById('bobotPerSoal').value = localStorage.getItem('kp_bobot') || '10';
       document.getElementById('nomorTerakhirPG').value = localStorage.getItem('kp_pg_last') || '';
       document.getElementById('inputSoal').value = localStorage.getItem('kp_soal') || '';
@@ -575,6 +766,508 @@
       window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
     }
 
+    // --- PAKET MAPEL & KELAS (TOMBOL CEPAT + DROPDOWN) ---
+    function getActiveMapelKelas() {
+      const mapel = document.getElementById('inputMapel').value.trim();
+      const kelas = document.getElementById('inputKelas').value.trim();
+      return { mapel, kelas };
+    }
+
+    function formatLabelMapelKelas(mapel, kelas) {
+      if (mapel && kelas) return mapel + ' • Kelas ' + kelas;
+      if (mapel) return mapel;
+      if (kelas) return 'Kelas ' + kelas;
+      return 'Umum • Semua Kelas';
+    }
+
+    function normalizeKelas(k) {
+      return String(k || '').trim().toUpperCase().replace(/^KELAS\s+/i, '').replace(/\s+/g, ' ');
+    }
+
+    function onKelasInputChange() {
+      localStorage.setItem('kp_kelas', document.getElementById('inputKelas').value.trim());
+      updateActiveMapelKelasBadges();
+    }
+
+    function updateActiveMapelKelasBadges() {
+      const { mapel, kelas } = getActiveMapelKelas();
+      const label = formatLabelMapelKelas(mapel, kelas);
+
+      // Update di Tab Scan
+      document.getElementById('scanActiveMapelKelas').textContent = label;
+      const siswaKelasIni = getFilteredStudentsByActiveClass();
+      const filterBadge = document.getElementById('scanFilterKelasBadge');
+      if (kelas) {
+        filterBadge.textContent = 'Filter: Kelas ' + kelas + ' (' + siswaKelasIni.length + ' siswa)';
+      } else {
+        filterBadge.textContent = 'Semua Kelas (' + masterSiswaList.length + ' siswa)';
+      }
+
+      // Update indikator di Tab Kunci
+      const infoText = document.getElementById('infoKelasMasterText');
+      if (!masterSiswaList.length) {
+        infoText.innerHTML = 'Belum ada Data Master Siswa. Tarik dari Sheets atau tempel daftar siswa.';
+      } else if (kelas) {
+        infoText.innerHTML = 'Filter otomatis aktif: <strong>' + siswaKelasIni.length + ' siswa</strong> terdaftar di <strong>Kelas ' + kelas + '</strong>.';
+      } else {
+        infoText.innerHTML = 'Tersimpan <strong>' + masterSiswaList.length + ' siswa</strong>. Isi kolom <strong>Kelas</strong> agar nama terfilter otomatis.';
+      }
+
+      // Update di Tab Rekap
+      document.getElementById('rekapInfoMapelKelas').textContent = 'Mapel & Kelas Aktif: ' + label;
+    }
+
+    function simpanSebagaiPaketBaru() {
+      const mapel = document.getElementById('inputMapel').value.trim();
+      const kelas = document.getElementById('inputKelas').value.trim();
+      if (!mapel && !kelas) {
+        showToast('Isi nama Mata Pelajaran atau Kelas terlebih dahulu');
+        document.getElementById('inputMapel').focus();
+        return;
+      }
+
+      const bobot = document.getElementById('bobotPerSoal').value || '10';
+      const pgLast = document.getElementById('nomorTerakhirPG').value || '';
+      const autoMap = document.getElementById('autoMapNomor').checked;
+      const soal = document.getElementById('inputSoal').value;
+      const kunci = document.getElementById('inputKunci').value;
+
+      // Cek apakah sudah ada paket dengan kombinasi Mapel + Kelas yang sama (case-insensitive)
+      const existingIdx = savedPresets.findIndex(p =>
+        p.mapel.toLowerCase() === mapel.toLowerCase() &&
+        normalizeKelas(p.kelas) === normalizeKelas(kelas)
+      );
+
+      let presetId;
+      if (existingIdx >= 0) {
+        presetId = savedPresets[existingIdx].id;
+        savedPresets[existingIdx] = {
+          ...savedPresets[existingIdx],
+          mapel,
+          kelas,
+          bobot,
+          pgLast,
+          autoMap,
+          soal,
+          kunci,
+          updatedAt: Date.now()
+        };
+      } else {
+        presetId = 'PKT-' + Date.now();
+        savedPresets.unshift({
+          id: presetId,
+          mapel,
+          kelas,
+          bobot,
+          pgLast,
+          autoMap,
+          soal,
+          kunci,
+          updatedAt: Date.now()
+        });
+      }
+
+      // Urutkan terbaru di depan
+      savedPresets.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      activePresetId = presetId;
+
+      localStorage.setItem('kp_presets', JSON.stringify(savedPresets));
+      localStorage.setItem('kp_active_preset_id', activePresetId);
+      simpanKunci(false);
+      renderPresetsUI();
+      showToast('Paket "' + formatLabelMapelKelas(mapel, kelas) + '" tersimpan!');
+      sendTelemetry('SIMPAN_PAKET_MAPEL', { mapel, kelas, total_paket: savedPresets.length });
+    }
+
+    function muatPaketById(presetId) {
+      const preset = savedPresets.find(p => p.id === presetId);
+      if (!preset) return;
+
+      activePresetId = preset.id;
+      preset.updatedAt = Date.now();
+      localStorage.setItem('kp_active_preset_id', activePresetId);
+      localStorage.setItem('kp_presets', JSON.stringify(savedPresets));
+
+      document.getElementById('inputMapel').value = preset.mapel || '';
+      document.getElementById('inputKelas').value = preset.kelas || '';
+      document.getElementById('bobotPerSoal').value = preset.bobot || '10';
+      document.getElementById('nomorTerakhirPG').value = preset.pgLast || '';
+      document.getElementById('autoMapNomor').checked = preset.autoMap !== false;
+      document.getElementById('inputSoal').value = preset.soal || '';
+      document.getElementById('inputKunci').value = preset.kunci || '';
+
+      simpanKunci(false);
+      renderPresetsUI();
+      renderRekapList();
+      showToast('Aktif: ' + formatLabelMapelKelas(preset.mapel, preset.kelas));
+    }
+
+    function pilihPaketDariDropdown(val) {
+      if (!val) return;
+      muatPaketById(val);
+    }
+
+    function hapusPaketAktif() {
+      if (!activePresetId) return;
+      const preset = savedPresets.find(p => p.id === activePresetId);
+      if (!preset) return;
+      if (!confirm('Hapus paket kunci "' + formatLabelMapelKelas(preset.mapel, preset.kelas) + '"?')) return;
+
+      savedPresets = savedPresets.filter(p => p.id !== activePresetId);
+      activePresetId = savedPresets.length ? savedPresets[0].id : '';
+      localStorage.setItem('kp_presets', JSON.stringify(savedPresets));
+      localStorage.setItem('kp_active_preset_id', activePresetId);
+      renderPresetsUI();
+      showToast('Paket dihapus');
+    }
+
+    function renderPresetsUI() {
+      const chipsContainer = document.getElementById('presetQuickChips');
+      const dropdown = document.getElementById('presetDropdown');
+      const btnHapus = document.getElementById('btnHapusPaket');
+
+      if (!savedPresets.length) {
+        chipsContainer.innerHTML = '<span class="text-[11px] text-slate-400 italic">Belum ada paket tersimpan. Isi Mapel &amp; Kelas lalu klik "Simpan Sebagai Paket Mapel/Kelas".</span>';
+        dropdown.innerHTML = '<option value="">-- Belum Ada Paket Tersimpan --</option>';
+        btnHapus.classList.add('hidden');
+        return;
+      }
+
+      // Render maksimal 6 chip cepat teratas
+      const topPresets = savedPresets.slice(0, 6);
+      chipsContainer.innerHTML = topPresets.map(p => {
+        const isActive = p.id === activePresetId;
+        const label = (p.mapel || 'Mapel') + (p.kelas ? ' • ' + p.kelas : '');
+        const cls = isActive
+          ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200';
+        return `
+          <button type="button" onclick="muatPaketById('${p.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap shrink-0 transition ${cls}">
+            ${label}
+          </button>
+        `;
+      }).join('');
+
+      // Render semua paket di dropdown
+      dropdown.innerHTML = '<option value="">-- Pilih Semua Paket (' + savedPresets.length + ') --</option>' +
+        savedPresets.map(p => {
+          const label = formatLabelMapelKelas(p.mapel, p.kelas);
+          const selected = p.id === activePresetId ? 'selected' : '';
+          return `<option value="${p.id}" ${selected}>${label}</option>`;
+        }).join('');
+
+      if (activePresetId && savedPresets.some(p => p.id === activePresetId)) {
+        btnHapus.classList.remove('hidden');
+      } else {
+        btnHapus.classList.add('hidden');
+      }
+    }
+
+    // --- DATA MASTER SISWA & AUTOCOMPLETE PER KELAS ---
+    function openMasterSiswaModal() {
+      const { kelas } = getActiveMapelKelas();
+      if (kelas) {
+        document.getElementById('masterDefaultKelas').value = kelas;
+      }
+      document.getElementById('syncSheetsFeedback').classList.add('hidden');
+      renderMasterSiswaSummary();
+      document.getElementById('masterSiswaModal').classList.remove('hidden');
+    }
+
+    function closeMasterSiswaModal() {
+      document.getElementById('masterSiswaModal').classList.add('hidden');
+    }
+
+    async function syncMasterSiswaFromSheets() {
+      const btn = document.getElementById('btnSyncSheets');
+      const feedback = document.getElementById('syncSheetsFeedback');
+      btn.disabled = true;
+      btn.textContent = 'Menarik...';
+      feedback.classList.remove('hidden');
+      feedback.textContent = 'Menghubungi tab MASTER_SISWA di Google Sheets...';
+
+      try {
+        const url = TELEMETRY_URL + '?action=getMasterSiswa&sheet=MASTER_SISWA&t=' + Date.now();
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        let rows = [];
+        if (Array.isArray(data)) {
+          rows = data;
+        } else if (data && Array.isArray(data.data)) {
+          rows = data.data;
+        } else if (data && Array.isArray(data.rows)) {
+          rows = data.rows;
+        } else if (data && Array.isArray(data.master_siswa)) {
+          rows = data.master_siswa;
+        }
+
+        if (!rows.length) {
+          throw new Error('Data kosong atau Apps Script belum mendukung mode baca GET. Gunakan cara 2 (Copy-Paste) di bawah.');
+        }
+
+        const imported = [];
+        rows.forEach(r => {
+          if (Array.isArray(r)) {
+            const nama = String(r[0] || '').trim();
+            const noPeserta = String(r[1] || '').trim();
+            const kelas = String(r[2] || '').trim();
+            if (nama && nama.toLowerCase() !== 'nama siswa') {
+              imported.push({ nama, noPeserta, kelas });
+            }
+          } else if (r && typeof r === 'object') {
+            const nama = String(r['Nama Siswa'] || r.nama_siswa || r.nama || r.Nama || '').trim();
+            const noPeserta = String(r['Nomor Peserta'] || r.nomor_peserta || r.no_peserta || r.noPeserta || '').trim();
+            const kelas = String(r['Kelas'] || r.kelas || '').trim();
+            if (nama && nama.toLowerCase() !== 'nama siswa') {
+              imported.push({ nama, noPeserta, kelas });
+            }
+          }
+        });
+
+        if (!imported.length) {
+          throw new Error('Tidak ditemukan kolom Nama Siswa yang valid.');
+        }
+
+        masterSiswaList = imported;
+        localStorage.setItem('kp_master_siswa', JSON.stringify(masterSiswaList));
+        updateMasterSiswaUI();
+        renderMasterSiswaSummary();
+        feedback.textContent = 'Berhasil menyinkronkan ' + imported.length + ' siswa dari Google Sheets!';
+        showToast('Sinkron berhasil: ' + imported.length + ' siswa');
+        sendTelemetry('SYNC_MASTER_SISWA_SHEETS', { jumlah: imported.length });
+      } catch (err) {
+        feedback.textContent = 'Info: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Tarik Data';
+      }
+    }
+
+    function imporPasteMasterSiswa(replaceAll) {
+      const raw = document.getElementById('inputPasteMasterSiswa').value.trim();
+      const defaultKelas = document.getElementById('masterDefaultKelas').value.trim();
+      if (!raw) {
+        showToast('Tempel daftar siswa terlebih dahulu');
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/);
+      const parsedItems = [];
+
+      lines.forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        // Abaikan baris header
+        if (/^nama\s*siswa/i.test(trimmed)) return;
+
+        // Cek pemisah TAB (hasil copy-paste langsung dari Google Sheets / Excel)
+        if (trimmed.includes('\t')) {
+          const cols = trimmed.split('\t').map(c => c.trim());
+          const nama = cols[0] || '';
+          const noPeserta = cols[1] || '';
+          const kelas = cols[2] || defaultKelas;
+          if (nama) parsedItems.push({ nama, noPeserta, kelas });
+          return;
+        }
+
+        // Cek pemisah titik koma atau koma (CSV)
+        if (trimmed.includes(';') || (trimmed.split(',').length >= 2 && !/^\d+,/.test(trimmed))) {
+          const sep = trimmed.includes(';') ? ';' : ',';
+          const cols = trimmed.split(sep).map(c => c.trim());
+          if (cols.length >= 3) {
+            parsedItems.push({ nama: cols[0], noPeserta: cols[1], kelas: cols[2] || defaultKelas });
+          } else if (cols.length === 2) {
+            // Bisa "Kelas, Nama" atau "Nama, Kelas"
+            if (/^(VII|VIII|IX|X|XI|XII|1|2|3|4|5|6|7|8|9|10|11|12)/i.test(cols[0])) {
+              parsedItems.push({ nama: cols[1], noPeserta: '', kelas: cols[0] });
+            } else {
+              parsedItems.push({ nama: cols[0], noPeserta: '', kelas: cols[1] || defaultKelas });
+            }
+          }
+          return;
+        }
+
+        // Format daftar nama biasa (bersihkan nomor absen di depan seperti "1. Ahmad" atau "01 - Ahmad")
+        const cleanNama = trimmed.replace(/^\d+[\.\)\-\s]+/, '').trim();
+        if (cleanNama) {
+          parsedItems.push({ nama: cleanNama, noPeserta: '', kelas: defaultKelas });
+        }
+      });
+
+      if (!parsedItems.length) {
+        showToast('Tidak ada baris siswa yang terbaca');
+        return;
+      }
+
+      if (replaceAll) {
+        masterSiswaList = parsedItems;
+      } else {
+        // Gabung dan hindari duplikat persis (nama + kelas)
+        parsedItems.forEach(item => {
+          const idx = masterSiswaList.findIndex(m =>
+            m.nama.toLowerCase() === item.nama.toLowerCase() &&
+            normalizeKelas(m.kelas) === normalizeKelas(item.kelas)
+          );
+          if (idx >= 0) {
+            masterSiswaList[idx] = item;
+          } else {
+            masterSiswaList.push(item);
+          }
+        });
+      }
+
+      localStorage.setItem('kp_master_siswa', JSON.stringify(masterSiswaList));
+      document.getElementById('inputPasteMasterSiswa').value = '';
+      updateMasterSiswaUI();
+      renderMasterSiswaSummary();
+      showToast(parsedItems.length + ' data siswa berhasil disimpan');
+      sendTelemetry('PASTE_MASTER_SISWA', { jumlah_impor: parsedItems.length, total_master: masterSiswaList.length });
+    }
+
+    function hapusMasterPerKelas(kelasKey) {
+      if (!confirm('Hapus semua data siswa untuk kelas "' + (kelasKey || 'Tanpa Kelas') + '"?')) return;
+      masterSiswaList = masterSiswaList.filter(m => normalizeKelas(m.kelas) !== kelasKey);
+      localStorage.setItem('kp_master_siswa', JSON.stringify(masterSiswaList));
+      updateMasterSiswaUI();
+      renderMasterSiswaSummary();
+      showToast('Data siswa kelas dihapus');
+    }
+
+    function hapusSemuaMasterSiswa() {
+      if (!confirm('Hapus seluruh Data Master Siswa di perangkat ini?')) return;
+      masterSiswaList = [];
+      localStorage.setItem('kp_master_siswa', '[]');
+      updateMasterSiswaUI();
+      renderMasterSiswaSummary();
+      showToast('Data Master Siswa dikosongkan');
+    }
+
+    function updateMasterSiswaUI() {
+      document.getElementById('badgeMasterCount').textContent = masterSiswaList.length;
+      document.getElementById('masterTotalModalCount').textContent = masterSiswaList.length;
+
+      // Isi datalist kelas yang tersedia
+      const kelasSet = new Set();
+      masterSiswaList.forEach(m => {
+        if (m.kelas) kelasSet.add(m.kelas.trim());
+      });
+      const datalist = document.getElementById('listKelasTersedia');
+      datalist.innerHTML = Array.from(kelasSet).sort().map(k => `<option value="${k}">`).join('');
+
+      updateActiveMapelKelasBadges();
+    }
+
+    function renderMasterSiswaSummary() {
+      const container = document.getElementById('masterKelasSummaryList');
+      document.getElementById('masterTotalModalCount').textContent = masterSiswaList.length;
+
+      if (!masterSiswaList.length) {
+        container.innerHTML = '<p class="text-slate-400 text-[11px]">Belum ada data master siswa.</p>';
+        return;
+      }
+
+      const groups = {};
+      masterSiswaList.forEach(m => {
+        const key = normalizeKelas(m.kelas);
+        const label = m.kelas ? 'Kelas ' + m.kelas : 'Tanpa Kelas';
+        if (!groups[key]) groups[key] = { label, count: 0 };
+        groups[key].count++;
+      });
+
+      container.innerHTML = Object.entries(groups).map(([key, info]) => `
+        <div class="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1.5">
+          <span class="font-semibold text-slate-700">${info.label} <span class="text-slate-400 font-normal">(${info.count} siswa)</span></span>
+          <button type="button" onclick="hapusMasterPerKelas('${key}')" class="text-[11px] text-rose-600 hover:underline">Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    function getFilteredStudentsByActiveClass() {
+      const { kelas } = getActiveMapelKelas();
+      if (!kelas) return masterSiswaList;
+      const targetNorm = normalizeKelas(kelas);
+      return masterSiswaList.filter(m => normalizeKelas(m.kelas) === targetNorm);
+    }
+
+    function fokusInputNamaScan() {
+      const inp = document.getElementById('scanNamaSiswa');
+      inp.focus();
+      handleStudentSearch(inp.value, 'scan');
+    }
+
+    function handleStudentSearch(query, context) {
+      const boxId = context === 'scan' ? 'scanStudentSuggestions' : 'hasilStudentSuggestions';
+      const box = document.getElementById(boxId);
+
+      if (context === 'scan') {
+        document.getElementById('scanNomorPeserta').value = '';
+        document.getElementById('scanSelectedNoPesertaInfo').classList.add('hidden');
+      }
+
+      const pool = getFilteredStudentsByActiveClass();
+      if (!pool.length) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const q = String(query || '').trim().toLowerCase();
+      // Jika kosong saat difokuskan, tampilkan 12 siswa pertama di kelas aktif; jika diketik, filter nama / nomor peserta
+      const matches = q
+        ? pool.filter(s =>
+            s.nama.toLowerCase().includes(q) ||
+            (s.noPeserta && s.noPeserta.toLowerCase().includes(q))
+          ).slice(0, 15)
+        : pool.slice(0, 12);
+
+      if (!matches.length) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.innerHTML = matches.map((s, i) => {
+        const safeNama = s.nama.replace(/'/g, "\\'");
+        const safeNo = (s.noPeserta || '').replace(/'/g, "\\'");
+        const safeKelas = (s.kelas || '').replace(/'/g, "\\'");
+        return `
+          <button type="button" onclick="pilihSaranSiswa('${context}', '${safeNama}', '${safeNo}', '${safeKelas}')" class="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-800 truncate">${s.nama}</p>
+              ${s.noPeserta ? `<p class="text-[10px] text-slate-500 truncate">No. Peserta: ${s.noPeserta}</p>` : ''}
+            </div>
+            ${s.kelas ? `<span class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded shrink-0">${s.kelas}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+      box.classList.remove('hidden');
+    }
+
+    function pilihSaranSiswa(context, nama, noPeserta, kelas) {
+      if (context === 'scan') {
+        document.getElementById('scanNamaSiswa').value = nama;
+        document.getElementById('scanNomorPeserta').value = noPeserta || '';
+        document.getElementById('scanStudentSuggestions').classList.add('hidden');
+        const infoEl = document.getElementById('scanSelectedNoPesertaInfo');
+        if (noPeserta) {
+          infoEl.textContent = 'Terpilih: ' + nama + ' • No. Peserta: ' + noPeserta;
+          infoEl.classList.remove('hidden');
+        } else {
+          infoEl.classList.add('hidden');
+        }
+      } else {
+        document.getElementById('hasilNamaSiswa').value = nama;
+        document.getElementById('hasilStudentSuggestions').classList.add('hidden');
+        if (currentHasil) {
+          currentHasil.nama_siswa = nama;
+          currentHasil.noPeserta = noPeserta || '';
+          document.getElementById('hasilNoPesertaText').textContent = noPeserta ? ('No. Peserta: ' + noPeserta) : '';
+          renderBatchSelector();
+          renderBackgroundQueue();
+        }
+      }
+    }
+
     // --- NAVIGASI TAB ---
     function switchTab(tabName) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -589,9 +1282,15 @@
       activeBtn.classList.add('text-blue-600', 'font-bold');
 
       if (tabName === 'scan') {
+        updateActiveMapelKelasBadges();
         startCamera();
       } else {
         stopCamera();
+      }
+
+      if (tabName === 'rekap') {
+        updateActiveMapelKelasBadges();
+        renderRekapList();
       }
     }
 
@@ -665,21 +1364,35 @@
     }
 
     // --- KUNCI JAWABAN ---
-    function simpanKunci() {
+    function simpanKunci(showNotif = true) {
+      const mapelVal = document.getElementById('inputMapel').value.trim();
+      const kelasVal = document.getElementById('inputKelas').value.trim();
       const soalVal = document.getElementById('inputSoal').value;
       const kunciVal = document.getElementById('inputKunci').value;
+
+      localStorage.setItem('kp_mapel', mapelVal);
+      localStorage.setItem('kp_kelas', kelasVal);
       localStorage.setItem('kp_bobot', document.getElementById('bobotPerSoal').value || '10');
       localStorage.setItem('kp_pg_last', document.getElementById('nomorTerakhirPG').value || '');
       localStorage.setItem('kp_soal', soalVal);
       localStorage.setItem('kp_kunci', kunciVal);
-      showToast('Kunci jawaban disimpan');
-      sendTelemetry('SIMPAN_KUNCI', {
-        panjang_soal: soalVal.trim().length,
-        panjang_kunci: kunciVal.trim().length
-      });
+
+      updateActiveMapelKelasBadges();
+
+      if (showNotif) {
+        showToast('Kunci jawaban disimpan (' + formatLabelMapelKelas(mapelVal, kelasVal) + ')');
+        sendTelemetry('SIMPAN_KUNCI', {
+          mapel: mapelVal,
+          kelas: kelasVal,
+          panjang_soal: soalVal.trim().length,
+          panjang_kunci: kunciVal.trim().length
+        });
+      }
     }
 
     function isiContohData() {
+      document.getElementById('inputMapel').value = 'IPA';
+      document.getElementById('inputKelas').value = 'VII';
       document.getElementById('bobotPerSoal').value = '10';
       document.getElementById('nomorTerakhirPG').value = '45';
       document.getElementById('inputSoal').value =
@@ -690,7 +1403,7 @@
         "1. Menyerap energi cahaya matahari untuk mengubah air dan karbon dioksida menjadi glukosa dan oksigen.\n" +
         "2. Pernapasan dada menggunakan otot antartulang rusuk, sedangkan pernapasan perut menggunakan otot diafragma.\n" +
         "3. Kematian biota air, penurunan kadar oksigen terlarut, dan rusaknya rantai makanan perairan.";
-      simpanKunci();
+      simpanKunci(true);
     }
 
     // --- ENGINE PENJERNIH GORESAN TULISAN TANGAN ---
@@ -1154,6 +1867,7 @@
       const bobotMax = parseInt(document.getElementById('bobotPerSoal').value, 10) || 10;
       const nomorTerakhirPG = document.getElementById('nomorTerakhirPG').value.trim();
       const autoMap = document.getElementById('autoMapNomor').checked;
+      const { mapel, kelas } = getActiveMapelKelas();
 
       if (!soalText && !kunciText) {
         showToast('Isi soal atau kunci jawaban terlebih dahulu');
@@ -1165,21 +1879,29 @@
         return;
       }
 
-      // Ambil snapshot foto & nama siswa saat ini agar kamera & form langsung kosong untuk siswa berikutnya
       const namaManual = document.getElementById('scanNamaSiswa').value.trim();
+      const noPesertaManual = document.getElementById('scanNomorPeserta').value.trim();
+      const siswaKelasPool = getFilteredStudentsByActiveClass();
+
       const jobPhotos = photos.map(p => p.active);
       const jobId = 'JOB-' + Date.now() + '-' + Math.random().toString(36).substring(2, 5);
       const urutJob = backgroundJobs.length + 1;
       const labelJob = namaManual || ('Lembar Siswa #' + urutJob);
 
-      // Reset area scan seketika tanpa menunggu proses AI selesai
+      // Reset area scan seketika untuk siswa berikutnya
       clearPhotos();
       document.getElementById('scanNamaSiswa').value = '';
+      document.getElementById('scanNomorPeserta').value = '';
+      document.getElementById('scanSelectedNoPesertaInfo').classList.add('hidden');
+      document.getElementById('scanStudentSuggestions').classList.add('hidden');
 
       const job = {
         id: jobId,
         label: labelJob,
-        namaManual: namaManual,
+        namaManual,
+        noPesertaManual,
+        mapel,
+        kelas,
         status: 'processing',
         errorMsg: '',
         hasil: null
@@ -1194,7 +1916,6 @@
         switchTab('hasil');
       }
 
-      // Jalankan request API secara asinkron di latar belakang
       jalankanJobKoreksiAI(job, {
         apiKey,
         soalText,
@@ -1202,6 +1923,11 @@
         bobotMax,
         nomorTerakhirPG,
         autoMap,
+        mapel,
+        kelas,
+        namaManual,
+        noPesertaManual,
+        siswaKelasPool,
         jobPhotos,
         bukaHasilOtomatis: !tetapDiScan
       });
@@ -1211,11 +1937,20 @@
       const startTime = Date.now();
       const jumlahFoto = cfg.jobPhotos.length;
 
-      const prompt = `Anda adalah guru profesional yang mengoreksi lembar jawaban URAIAN/ESSAY tulisan tangan siswa dari ${jumlahFoto} foto halaman (gambar sudah dijernihkan untuk memperjelas goresan tulisan).
+      // Siapkan referensi daftar siswa di kelas aktif (maksimal 80 siswa agar prompt tetap ringkas)
+      let masterRefPrompt = '';
+      if (!cfg.namaManual && cfg.siswaKelasPool && cfg.siswaKelasPool.length > 0) {
+        const daftarRingkas = cfg.siswaKelasPool.slice(0, 80).map(s =>
+          s.noPeserta ? `${s.nama} [${s.noPeserta}]` : s.nama
+        ).join('; ');
+        masterRefPrompt = `\n4. REFERENSI DAFTAR SISWA KELAS ${cfg.kelas || 'AKTIF'}: (${daftarRingkas}). Jika nama atau nomor peserta di kertas mirip dengan salah satu siswa di daftar ini, gunakan ejaan nama resmi dan nomor pesertanya.`;
+      }
+
+      const prompt = `Anda adalah guru profesional yang mengoreksi lembar jawaban URAIAN/ESSAY tulisan tangan siswa (${cfg.mapel ? 'Mapel: ' + cfg.mapel : ''} ${cfg.kelas ? 'Kelas: ' + cfg.kelas : ''}) dari ${jumlahFoto} foto halaman.
 Aturan Penilaian:
 1. Bobot skor maksimal per nomor soal adalah ${cfg.bobotMax}. Berikan skor bilangan bulat antara 0 sampai ${cfg.bobotMax} secara proporsional berdasarkan seberapa dekat, lengkap, dan tepat makna jawaban siswa dibandingkan kunci jawaban.
 2. ${cfg.autoMap ? `Pemetaan Nomor Lanjutan & Acak AKTIF: Siswa sering menulis jawaban tidak berurutan, atau menulis nomor lanjutan setelah pilihan ganda (misalnya ${cfg.nomorTerakhirPG ? `setelah nomor ${cfg.nomorTerakhirPG}` : 'nomor 45-50 atau 46-50'}). Petakan nomor lanjutan tersebut secara urut menjadi Uraian nomor 1, 2, 3, dst. sesuai daftar soal.` : 'Cocokkan nomor soal sesuai angka yang tertulis.'}
-3. ${cfg.namaManual ? `Nama siswa sudah diisi oleh guru yaitu "${cfg.namaManual}". Gunakan nama tersebut sebagai nama_siswa.` : 'Baca identitas nama siswa jika tertulis di kertas (jika tidak terbaca, tulis "Siswa Tanpa Nama").'}
+3. ${cfg.namaManual ? `Nama siswa sudah diisi oleh guru yaitu "${cfg.namaManual}"${cfg.noPesertaManual ? ' (No. Peserta: ' + cfg.noPesertaManual + ')' : ''}. Gunakan nama tersebut sebagai nama_siswa.` : 'Baca identitas nama siswa dan nomor peserta jika tertulis di kertas (jika tidak terbaca, tulis "Siswa Tanpa Nama").'}${masterRefPrompt}
 
 DAFTAR SOAL URAIAN:
 ${cfg.soalText || '(Gunakan konteks kunci jawaban)'}
@@ -1226,6 +1961,7 @@ ${cfg.kunciText || '(Evaluasi berdasarkan kebenaran akademis dari daftar soal)'}
 Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
 {
   "nama_siswa": "Nama Siswa",
+  "nomor_peserta": "Nomor Peserta jika ada atau kosong",
   "detail": [
     {
       "nomor_urut": 1,
@@ -1281,9 +2017,19 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
           totalMax += d.skor_maksimal;
         });
 
+        const finalNama = cfg.namaManual || parsed.nama_siswa || job.label;
+        let finalNoPeserta = cfg.noPesertaManual || parsed.nomor_peserta || '';
+        if (!finalNoPeserta && cfg.siswaKelasPool && cfg.siswaKelasPool.length) {
+          const matchedMaster = cfg.siswaKelasPool.find(s => s.nama.toLowerCase() === finalNama.toLowerCase());
+          if (matchedMaster && matchedMaster.noPeserta) finalNoPeserta = matchedMaster.noPeserta;
+        }
+
         const hasilObj = {
           jobId: job.id,
-          nama_siswa: cfg.namaManual || parsed.nama_siswa || job.label,
+          nama_siswa: finalNama,
+          noPeserta: finalNoPeserta,
+          mapel: cfg.mapel || '',
+          kelas: cfg.kelas || '',
           usedModel,
           totalSkor,
           totalMax,
@@ -1312,6 +2058,8 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         incStat('kp_stat_koreksi');
         sendTelemetry('KOREKSI_BERHASIL', {
           model_dipakai: usedModel,
+          mapel: cfg.mapel,
+          kelas: cfg.kelas,
           jumlah_foto: jumlahFoto,
           jumlah_nomor: detailList.length,
           durasi_detik: durasiDetik
@@ -1360,11 +2108,9 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         ? (processingCount + ' diproses, ' + doneCount + ' selesai')
         : (doneCount + ' selesai');
 
-      if (processingCount > 0) {
-        pulseDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping';
-      } else {
-        pulseDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-      }
+      pulseDot.className = processingCount > 0
+        ? 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping'
+        : 'w-2.5 h-2.5 rounded-full bg-emerald-500';
 
       list.innerHTML = backgroundJobs.map(job => {
         if (job.status === 'processing') {
@@ -1447,6 +2193,8 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       document.getElementById('hasilContainer').classList.remove('hidden');
 
       document.getElementById('hasilNamaSiswa').value = currentHasil.nama_siswa;
+      document.getElementById('hasilMapelKelasBadge').textContent = formatLabelMapelKelas(currentHasil.mapel, currentHasil.kelas);
+      document.getElementById('hasilNoPesertaText').textContent = currentHasil.noPeserta ? ('No. Peserta: ' + currentHasil.noPeserta) : '';
       document.getElementById('hasilModelUsed').textContent =
         currentHasil.usedModel === 'gemini-3.5-flash-lite' ? 'Gemini 3.5 Flash-Lite' : 'Gemini 3.5 Flash';
 
@@ -1523,13 +2271,16 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       renderBatchSelector();
     }
 
-    // --- REKAP & EXPORT ---
+    // --- REKAP, PELACAK SISWA BELUM DIKOREKSI & EXPORT ---
     function simpanKeRekap() {
       if (!currentHasil) return;
       currentHasil.nama_siswa = document.getElementById('hasilNamaSiswa').value.trim() || 'Siswa';
       currentHasil.savedToRekap = true;
       rekapData.push({
         nama: currentHasil.nama_siswa,
+        noPeserta: currentHasil.noPeserta || '',
+        mapel: currentHasil.mapel || '',
+        kelas: currentHasil.kelas || '',
         skor: currentHasil.totalSkor,
         maks: currentHasil.totalMax,
         nilai: currentHasil.totalSkor,
@@ -1542,6 +2293,8 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
 
       incStat('kp_stat_simpan');
       sendTelemetry('SIMPAN_REKAP', {
+        mapel: currentHasil.mapel,
+        kelas: currentHasil.kelas,
         total_siswa_di_rekap: rekapData.length,
         skor_perolehan: currentHasil.totalSkor
       });
@@ -1557,6 +2310,9 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         item.savedToRekap = true;
         rekapData.push({
           nama: item.nama_siswa || 'Siswa',
+          noPeserta: item.noPeserta || '',
+          mapel: item.mapel || '',
+          kelas: item.kelas || '',
           skor: item.totalSkor,
           maks: item.totalMax,
           nilai: item.totalSkor,
@@ -1577,32 +2333,74 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       }
       clearPhotos();
       document.getElementById('scanNamaSiswa').value = '';
+      document.getElementById('scanNomorPeserta').value = '';
+      document.getElementById('scanSelectedNoPesertaInfo').classList.add('hidden');
       switchTab('scan');
+    }
+
+    function getFilteredRekapData() {
+      const scope = document.getElementById('rekapFilterScope') ? document.getElementById('rekapFilterScope').value : 'active';
+      const { mapel, kelas } = getActiveMapelKelas();
+      if (scope === 'all' || (!mapel && !kelas)) {
+        return rekapData.map((r, originalIdx) => ({ ...r, originalIdx }));
+      }
+      return rekapData
+        .map((r, originalIdx) => ({ ...r, originalIdx }))
+        .filter(r => {
+          const matchMapel = !mapel || (r.mapel || '').toLowerCase() === mapel.toLowerCase();
+          const matchKelas = !kelas || normalizeKelas(r.kelas) === normalizeKelas(kelas);
+          return matchMapel && matchKelas;
+        });
     }
 
     function renderRekapList() {
       const list = document.getElementById('rekapList');
-      document.getElementById('rekapCount').textContent = rekapData.length;
-      if (!rekapData.length) {
-        list.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Belum ada data siswa yang disimpan.</p>';
-        return;
+      const filtered = getFilteredRekapData();
+      document.getElementById('rekapCount').textContent = filtered.length;
+
+      if (!filtered.length) {
+        list.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Belum ada data siswa pada filter ini.</p>';
+      } else {
+        list.innerHTML = filtered.map((r, i) => {
+          const tagInfo = [r.mapel, r.kelas ? 'Kelas ' + r.kelas : ''].filter(Boolean).join(' • ');
+          return `
+            <div class="py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-semibold text-sm text-slate-800 truncate">${i + 1}. ${r.nama}</p>
+                <p class="text-[11px] text-slate-400 truncate">
+                  ${r.noPeserta ? r.noPeserta + ' • ' : ''}${tagInfo ? tagInfo + ' • ' : ''}Maks ${r.maks} • ${r.waktu}
+                </p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="font-extrabold text-base text-blue-600">${r.skor}</span>
+                <button onclick="hapusItemRekap(${r.originalIdx})" class="text-xs text-rose-500">Hapus</button>
+              </div>
+            </div>
+          `;
+        }).join('');
       }
-      list.innerHTML = rekapData.map((r, i) => `
-        <div class="py-2.5 flex items-center justify-between">
-          <div>
-            <p class="font-semibold text-sm text-slate-800">${i + 1}. ${r.nama}</p>
-            <p class="text-[11px] text-slate-400">Skor Maks ${r.maks} • ${r.waktu}</p>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="font-extrabold text-base text-blue-600">${r.skor}</span>
-            <button onclick="hapusItemRekap(${i})" class="text-xs text-rose-500">Hapus</button>
-          </div>
-        </div>
-      `).join('');
+
+      // Cek siswa di kelas aktif yang belum masuk rekap
+      const belumBox = document.getElementById('belumDikoreksiBox');
+      const { kelas } = getActiveMapelKelas();
+      const masterKelasIni = getFilteredStudentsByActiveClass();
+      if (kelas && masterKelasIni.length > 0) {
+        const sudahSet = new Set(filtered.map(r => r.nama.toLowerCase().trim()));
+        const belumList = masterKelasIni.filter(s => !sudahSet.has(s.nama.toLowerCase().trim()));
+        if (belumList.length > 0) {
+          document.getElementById('belumDikoreksiCount').textContent = belumList.length;
+          document.getElementById('belumDikoreksiList').textContent = belumList.map(s => s.nama).join(', ');
+          belumBox.classList.remove('hidden');
+        } else {
+          belumBox.classList.add('hidden');
+        }
+      } else {
+        belumBox.classList.add('hidden');
+      }
     }
 
-    function hapusItemRekap(idx) {
-      rekapData.splice(idx, 1);
+    function hapusItemRekap(originalIdx) {
+      rekapData.splice(originalIdx, 1);
       localStorage.setItem('kp_rekap', JSON.stringify(rekapData));
       renderRekapList();
     }
@@ -1615,50 +2413,66 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
     }
 
     function exportCSV() {
-      if (!rekapData.length) {
+      const filtered = getFilteredRekapData();
+      if (!filtered.length) {
         showToast('Belum ada data untuk diunduh');
         return;
       }
       const namaGuru = (localStorage.getItem('kp_nama_guru') || '-').replace(/"/g, '""');
       const namaMadrasah = (localStorage.getItem('kp_nama_madrasah') || '-').replace(/"/g, '""');
+      const { mapel, kelas } = getActiveMapelKelas();
 
       let csv = 'Madrasah / Sekolah,"' + namaMadrasah + '"\n';
-      csv += 'Nama Guru,"' + namaGuru + '"\n\n';
-      csv += 'No,Nama Siswa,Skor Perolehan,Skor Maksimal,Waktu\n';
-      rekapData.forEach((r, i) => {
-        csv += (i + 1) + ',"' + r.nama.replace(/"/g, '""') + '",' + r.skor + ',' + r.maks + ',' + r.waktu + '\n';
+      csv += 'Nama Guru,"' + namaGuru + '"\n';
+      if (mapel) csv += 'Mata Pelajaran,"' + mapel.replace(/"/g, '""') + '"\n';
+      if (kelas) csv += 'Kelas,"' + kelas.replace(/"/g, '""') + '"\n';
+      csv += '\nNo,Nama Siswa,Nomor Peserta,Kelas,Mapel,Skor Perolehan,Skor Maksimal,Waktu\n';
+      filtered.forEach((r, i) => {
+        csv += (i + 1) + ',"' +
+          r.nama.replace(/"/g, '""') + '","' +
+          (r.noPeserta || '').replace(/"/g, '""') + '","' +
+          (r.kelas || kelas || '').replace(/"/g, '""') + '","' +
+          (r.mapel || mapel || '').replace(/"/g, '""') + '",' +
+          r.skor + ',' + r.maks + ',' + r.waktu + '\n';
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Rekap_Skor_' + namaMadrasah.replace(/[^a-zA-Z0-9]/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+      const suffix = [mapel, kelas].filter(Boolean).join('_').replace(/[^a-zA-Z0-9]/g, '_') || 'Semua';
+      a.download = 'Rekap_Skor_' + suffix + '_' + new Date().toISOString().slice(0, 10) + '.csv';
       a.click();
       URL.revokeObjectURL(url);
 
       incStat('kp_stat_export');
-      sendTelemetry('EXPORT_CSV', { jumlah_siswa: rekapData.length });
+      sendTelemetry('EXPORT_CSV', { jumlah_siswa: filtered.length, mapel, kelas });
     }
 
     function bagikanWhatsApp() {
-      if (!rekapData.length) {
+      const filtered = getFilteredRekapData();
+      if (!filtered.length) {
         showToast('Belum ada data untuk dibagikan');
         return;
       }
       const namaGuru = localStorage.getItem('kp_nama_guru') || '-';
       const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '-';
+      const { mapel, kelas } = getActiveMapelKelas();
 
       let teks = '*REKAP SKOR URAIAN*\n';
       teks += 'Madrasah: *' + namaMadrasah + '*\n';
-      teks += 'Guru: ' + namaGuru + '\n\n';
+      teks += 'Guru: ' + namaGuru + '\n';
+      if (mapel || kelas) {
+        teks += 'Mapel / Kelas: *' + formatLabelMapelKelas(mapel, kelas) + '*\n';
+      }
+      teks += '\n';
 
-      rekapData.forEach((r, i) => {
+      filtered.forEach((r, i) => {
         teks += (i + 1) + '. ' + r.nama + ': *' + r.skor + '* / ' + r.maks + '\n';
       });
       window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank');
 
       incStat('kp_stat_export');
-      sendTelemetry('SHARE_WHATSAPP', { jumlah_siswa: rekapData.length });
+      sendTelemetry('SHARE_WHATSAPP', { jumlah_siswa: filtered.length, mapel, kelas });
     }
 
     // --- PWA MANIFEST & SERVICE WORKER ---
@@ -1701,4 +2515,9 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
     }
   </script>
 </body>
-</html>
+</html>'''
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("Generated complete index.html with Mapel/Kelas presets + MASTER_SISWA sync/paste + class-filtered autocomplete")
