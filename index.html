@@ -36,12 +36,12 @@
       <div id="formProfilGuru" class="space-y-3.5">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Nama Guru</label>
-          <input id="gateNamaGuru" type="text" placeholder="Contoh: Mahfudh, S.Pd.I" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="gateNamaGuru" type="text" placeholder="Contoh: Mahfudh, S.Pd.I" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Nama Madrasah / Sekolah</label>
-          <input id="gateNamaMadrasah" type="text" placeholder="Contoh: MTs Nurul Huda Jambu" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="gateNamaMadrasah" type="text" placeholder="Contoh: MTs Nurul Huda Jambu" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <button type="button" onclick="simpanProfilGuru()" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl shadow-lg text-sm transition mt-2 cursor-pointer">
@@ -867,8 +867,10 @@
         }
       }
 
-      document.getElementById('gateNamaGuru').value = namaGuru;
-      document.getElementById('gateNamaMadrasah').value = namaMadrasah;
+      if (namaGuru.toLowerCase() === 'guru') namaGuru = '';
+      if (namaMadrasah.toLowerCase() === 'madrasah') namaMadrasah = '';
+      document.getElementById('gateNamaGuru').value = namaGuru.toLowerCase() === 'guru' ? '' : namaGuru;
+      document.getElementById('gateNamaMadrasah').value = namaMadrasah.toLowerCase() === 'madrasah' ? '' : namaMadrasah;
 
       if ((namaGuru || namaMadrasah) && !isLocked) {
         renderProfilUI();
@@ -893,8 +895,21 @@
     function simpanProfilGuru(event) {
       if (event && event.preventDefault) event.preventDefault();
       const isNewProfile = !localStorage.getItem('kp_nama_guru') && !localStorage.getItem('kp_nama_madrasah');
-      const namaGuru = document.getElementById('gateNamaGuru').value.trim() || 'Guru';
-      const namaMadrasah = document.getElementById('gateNamaMadrasah').value.trim() || 'Madrasah';
+      const rawGuru = document.getElementById('gateNamaGuru').value.trim();
+      const rawMadrasah = document.getElementById('gateNamaMadrasah').value.trim();
+      const namaGuru = (rawGuru && rawGuru.toLowerCase() !== 'guru') ? rawGuru : '';
+      const namaMadrasah = (rawMadrasah && rawMadrasah.toLowerCase() !== 'madrasah') ? rawMadrasah : '';
+
+      if (!namaGuru) {
+        showToast('Silakan isi Nama Guru terlebih dahulu');
+        document.getElementById('gateNamaGuru').focus();
+        return;
+      }
+      if (!namaMadrasah) {
+        showToast('Silakan isi Nama Madrasah / Sekolah terlebih dahulu');
+        document.getElementById('gateNamaMadrasah').focus();
+        return;
+      }
 
       try {
         localStorage.setItem('kp_nama_guru', namaGuru);
@@ -913,8 +928,10 @@
     }
 
     function bukaEditProfil() {
-      document.getElementById('gateNamaGuru').value = localStorage.getItem('kp_nama_guru') || '';
-      document.getElementById('gateNamaMadrasah').value = localStorage.getItem('kp_nama_madrasah') || '';
+      const g = localStorage.getItem('kp_nama_guru') || '';
+      const m = localStorage.getItem('kp_nama_madrasah') || '';
+      document.getElementById('gateNamaGuru').value = g.toLowerCase() === 'guru' ? '' : g;
+      document.getElementById('gateNamaMadrasah').value = m.toLowerCase() === 'madrasah' ? '' : m;
       document.getElementById('welcomeGate').classList.remove('hidden');
     }
 
