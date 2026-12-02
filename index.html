@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Koreksi Pintar" />
-  <link rel="icon" type="image/png" href="./icon.png" />
-  <link rel="apple-touch-icon" href="./icon.png" />
+  <link rel="icon" type="image/png" href="./icon_guru_madrasah.png" />
+  <link rel="apple-touch-icon" href="./icon_guru_madrasah.png" />
   <title>Koreksi Pintar — Asisten Koreksi Uraian AI</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -29,7 +29,7 @@
   <div id="welcomeGate" class="fixed inset-0 z-50 bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 my-auto">
       <div class="text-center space-y-2">
-        <img src="./icon.png" onerror="this.style.display='none'" alt="Logo" class="w-16 h-16 mx-auto rounded-2xl shadow-md object-cover bg-blue-50 p-1" />
+        <img src="./icon_guru_madrasah.png" onerror="this.style.display='none'" alt="Logo" class="w-16 h-16 mx-auto rounded-2xl shadow-md object-cover bg-blue-50 p-1" />
         <h1 class="text-xl font-extrabold text-slate-800">Koreksi Pintar</h1>
         <p class="text-xs text-slate-500">Lengkapi identitas pengajar & madrasah sebelum memulai koreksi</p>
       </div>
@@ -45,11 +45,6 @@
           <input id="gateNamaMadrasah" type="text" required placeholder="Contoh: MTs Negeri 1 Semarang" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Mata Pelajaran / Kelas (Opsional)</label>
-          <input id="gateMapelKelas" type="text" placeholder="Contoh: IPA - Kelas VIII A" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-
         <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl shadow-lg text-sm transition mt-2">
           Masuk ke Aplikasi →
         </button>
@@ -60,7 +55,7 @@
   <!-- HEADER -->
   <header class="sticky top-0 z-30 bg-blue-600 text-white shadow-md px-4 py-3 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2.5 min-w-0">
-      <img src="./icon.png" onerror="this.style.display='none'" alt="Logo" class="w-9 h-9 rounded-xl bg-white p-0.5 object-cover shrink-0" />
+      <img src="./icon_guru_madrasah.png" onerror="this.style.display='none'" alt="Logo" class="w-9 h-9 rounded-xl bg-white p-0.5 object-cover shrink-0" />
       <div class="min-w-0">
         <div class="flex items-center gap-1.5">
           <h1 id="headerNamaGuru" class="font-bold text-sm leading-tight truncate">Koreksi Pintar</h1>
@@ -347,11 +342,9 @@
     function cekProfilGuru() {
       const namaGuru = localStorage.getItem('kp_nama_guru') || '';
       const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '';
-      const mapelKelas = localStorage.getItem('kp_mapel_kelas') || '';
 
       document.getElementById('gateNamaGuru').value = namaGuru;
       document.getElementById('gateNamaMadrasah').value = namaMadrasah;
-      document.getElementById('gateMapelKelas').value = mapelKelas;
 
       if (namaGuru && namaMadrasah) {
         document.getElementById('welcomeGate').classList.add('hidden');
@@ -365,7 +358,6 @@
       event.preventDefault();
       const namaGuru = document.getElementById('gateNamaGuru').value.trim();
       const namaMadrasah = document.getElementById('gateNamaMadrasah').value.trim();
-      const mapelKelas = document.getElementById('gateMapelKelas').value.trim();
 
       if (!namaGuru || !namaMadrasah) {
         showToast('Nama Guru dan Madrasah wajib diisi');
@@ -374,7 +366,6 @@
 
       localStorage.setItem('kp_nama_guru', namaGuru);
       localStorage.setItem('kp_nama_madrasah', namaMadrasah);
-      localStorage.setItem('kp_mapel_kelas', mapelKelas);
 
       document.getElementById('welcomeGate').classList.add('hidden');
       renderProfilUI();
@@ -384,23 +375,19 @@
     function bukaEditProfil() {
       document.getElementById('gateNamaGuru').value = localStorage.getItem('kp_nama_guru') || '';
       document.getElementById('gateNamaMadrasah').value = localStorage.getItem('kp_nama_madrasah') || '';
-      document.getElementById('gateMapelKelas').value = localStorage.getItem('kp_mapel_kelas') || '';
       document.getElementById('welcomeGate').classList.remove('hidden');
     }
 
     function renderProfilUI() {
       const namaGuru = localStorage.getItem('kp_nama_guru') || 'Guru';
       const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || 'Madrasah';
-      const mapelKelas = localStorage.getItem('kp_mapel_kelas') || '';
       const savedModel = localStorage.getItem('kp_model') || 'gemini-3.5-flash';
       const modelLabel = savedModel === 'gemini-3.5-flash-lite' ? '3.5 Flash-Lite' : '3.5 Flash';
 
       document.getElementById('headerNamaGuru').textContent = namaGuru;
       document.getElementById('headerNamaMadrasah').textContent = `${namaMadrasah} • ${modelLabel}`;
 
-      document.getElementById('rekapInfoMadrasah').textContent = mapelKelas
-        ? `${namaMadrasah} (${mapelKelas})`
-        : namaMadrasah;
+      document.getElementById('rekapInfoMadrasah').textContent = namaMadrasah;
       document.getElementById('rekapInfoGuru').textContent = `Guru Pengampu: ${namaGuru}`;
     }
 
@@ -533,12 +520,16 @@
       document.getElementById('bobotPerSoal').value = '10';
       document.getElementById('nomorTerakhirPG').value = '45';
       document.getElementById('inputSoal').value =
-        "1. Jelaskan fungsi utama klorofil dalam proses fotosintesis!\n" +
-        "2. Mengapa pernapasan dada dan pernapasan perut melibatkan otot yang berbeda?\n" +
+        "1. Jelaskan fungsi utama klorofil dalam proses fotosintesis!
+" +
+        "2. Mengapa pernapasan dada dan pernapasan perut melibatkan otot yang berbeda?
+" +
         "3. Sebutkan 3 dampak pencemaran air sungai bagi ekosistem!";
       document.getElementById('inputKunci').value =
-        "1. Menyerap energi cahaya matahari untuk mengubah air dan karbon dioksida menjadi glukosa dan oksigen.\n" +
-        "2. Pernapasan dada menggunakan otot antartulang rusuk, sedangkan pernapasan perut menggunakan otot diafragma.\n" +
+        "1. Menyerap energi cahaya matahari untuk mengubah air dan karbon dioksida menjadi glukosa dan oksigen.
+" +
+        "2. Pernapasan dada menggunakan otot antartulang rusuk, sedangkan pernapasan perut menggunakan otot diafragma.
+" +
         "3. Kematian biota air, penurunan kadar oksigen terlarut, dan rusaknya rantai makanan perairan.";
       simpanKunci();
     }
@@ -954,13 +945,10 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       }
       const namaGuru = (localStorage.getItem('kp_nama_guru') || '-').replace(/"/g, '""');
       const namaMadrasah = (localStorage.getItem('kp_nama_madrasah') || '-').replace(/"/g, '""');
-      const mapelKelas = (localStorage.getItem('kp_mapel_kelas') || '-').replace(/"/g, '""');
 
       let csv = `Madrasah / Sekolah,"${namaMadrasah}"
 `;
       csv += `Nama Guru,"${namaGuru}"
-`;
-      csv += `Mata Pelajaran / Kelas,"${mapelKelas}"
 
 `;
       csv += 'No,Nama Siswa,Total Poin,Skor Maksimal,Nilai Akhir,Waktu
@@ -985,17 +973,13 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       }
       const namaGuru = localStorage.getItem('kp_nama_guru') || '-';
       const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '-';
-      const mapelKelas = localStorage.getItem('kp_mapel_kelas') || '';
 
       let teks = `*REKAP NILAI URAIAN*
 `;
       teks += `Madrasah: *${namaMadrasah}*
 `;
       teks += `Guru: ${namaGuru}
-`;
-      if (mapelKelas) teks += `Mapel/Kelas: ${mapelKelas}
-`;
-      teks += `
+
 `;
 
       rekapData.forEach((r, i) => {
@@ -1015,8 +999,8 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         background_color: '#f8fafc',
         theme_color: '#2563eb',
         icons: [
-          { src: './icon.png', sizes: '192x192', type: 'image/png' },
-          { src: './icon.png', sizes: '512x512', type: 'image/png' }
+          { src: './icon_guru_madrasah.png', sizes: '192x192', type: 'image/png' },
+          { src: './icon_guru_madrasah.png', sizes: '512x512', type: 'image/png' }
         ]
       };
       const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
