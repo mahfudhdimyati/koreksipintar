@@ -385,16 +385,31 @@
           <button onclick="bukaEditProfil()" class="text-[11px] text-blue-600 font-semibold hover:underline shrink-0">Ubah</button>
         </div>
 
-        <!-- Filter Tampilan Rekap Berdasarkan Kelas/Mapel -->
+        <!-- Filter Tampilan Rekap Berdasarkan Kelas & Mapel -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-slate-700">Filter Tampilan Rekap</span>
+            <button type="button" onclick="sinkronFilterRekapKeAktif()" class="text-[11px] text-blue-600 font-semibold hover:underline">Ikuti Mapel/Kelas Aktif</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Pilih Kelas</label>
+              <select id="rekapFilterKelas" onchange="onRekapFilterChange()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="__ALL__">Semua Kelas</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Pilih Mata Pelajaran</label>
+              <select id="rekapFilterMapel" onchange="onRekapFilterChange()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="__ALL__">Semua Mapel</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <div class="flex items-center justify-between gap-2">
           <h2 class="font-bold text-sm text-slate-700">Daftar Skor (<span id="rekapCount">0</span>)</h2>
-          <div class="flex items-center gap-2">
-            <select id="rekapFilterScope" onchange="renderRekapList()" class="bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700">
-              <option value="active">Mapel/Kelas Aktif</option>
-              <option value="all">Semua Tersimpan</option>
-            </select>
-            <button onclick="hapusSemuaRekap()" class="text-xs text-rose-600 hover:underline">Reset</button>
-          </div>
+          <button onclick="hapusRekapTerfilter()" class="text-xs text-rose-600 font-semibold hover:underline">Hapus Filter Ini</button>
         </div>
 
         <div id="rekapList" class="divide-y divide-slate-100">
@@ -1509,6 +1524,7 @@
 
       if (tabName === 'rekap') {
         updateActiveMapelKelasBadges();
+        populateRekapFilterOptions(true);
         renderRekapList();
       }
     }
@@ -2586,28 +2602,124 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       switchTab('scan');
     }
 
-    function getFilteredRekapData() {
-      const scope = document.getElementById('rekapFilterScope') ? document.getElementById('rekapFilterScope').value : 'active';
-      const { mapel, kelas } = getActiveMapelKelas();
-      if (scope === 'all' || (!mapel && !kelas)) {
-        return rekapData.map((r, originalIdx) => ({ ...r, originalIdx }));
+    function populateRekapFilterOptions(autoSyncFirstTime = false) {
+      const selKelas = document.getElementById('rekapFilterKelas');
+      const selMapel = document.getElementById('rekapFilterMapel');
+      if (!selKelas || !selMapel) return;
+
+      const prevKelas = selKelas.value || '__ALL__';
+      const prevMapel = selMapel.value || '__ALL__';
+
+      // Kumpulkan semua kelas dari rekapData, masterSiswaList, savedPresets, dan input aktif
+      const kelasMap = new Map();
+      const addKelas = (raw) => {
+        const clean = String(raw || '').trim();
+        if (!clean) return;
+        const norm = normalizeKelas(clean);
+        if (!kelasMap.has(norm)) kelasMap.set(norm, clean);
+      };
+
+      rekapData.forEach(r => addKelas(r.kelas));
+      masterSiswaList.forEach(m => addKelas(m.kelas));
+      savedPresets.forEach(p => addKelas(p.kelas));
+      const { mapel: aktifMapel, kelas: aktifKelas } = getActiveMapelKelas();
+      addKelas(aktifKelas);
+
+      // Kumpulkan semua mapel dari rekapData, savedPresets, dan input aktif
+      const mapelMap = new Map();
+      const addMapel = (raw) => {
+        const clean = String(raw || '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!mapelMap.has(key)) mapelMap.set(key, clean);
+      };
+
+      rekapData.forEach(r => addMapel(r.mapel));
+      savedPresets.forEach(p => addMapel(p.mapel));
+      addMapel(aktifMapel);
+
+      const kelasEntries = Array.from(kelasMap.entries()).sort((a, b) => a[1].localeCompare(b[1], 'id'));
+      const mapelEntries = Array.from(mapelMap.entries()).sort((a, b) => a[1].localeCompare(b[1], 'id'));
+
+      selKelas.innerHTML = '<option value="__ALL__">Semua Kelas</option>' +
+        kelasEntries.map(([norm, label]) => `<option value="${norm}">Kelas ${label}</option>`).join('');
+
+      selMapel.innerHTML = '<option value="__ALL__">Semua Mapel</option>' +
+        mapelEntries.map(([key, label]) => `<option value="${key}">${label}</option>`).join('');
+
+      if (autoSyncFirstTime && !window._rekapFilterInitialized) {
+        window._rekapFilterInitialized = true;
+        if (aktifKelas && kelasMap.has(normalizeKelas(aktifKelas))) {
+          selKelas.value = normalizeKelas(aktifKelas);
+        }
+        if (aktifMapel && mapelMap.has(aktifMapel.toLowerCase())) {
+          selMapel.value = aktifMapel.toLowerCase();
+        }
+      } else {
+        selKelas.value = (prevKelas === '__ALL__' || kelasMap.has(prevKelas)) ? prevKelas : '__ALL__';
+        selMapel.value = (prevMapel === '__ALL__' || mapelMap.has(prevMapel)) ? prevMapel : '__ALL__';
       }
+    }
+
+    function sinkronFilterRekapKeAktif() {
+      populateRekapFilterOptions(false);
+      const selKelas = document.getElementById('rekapFilterKelas');
+      const selMapel = document.getElementById('rekapFilterMapel');
+      const { mapel: aktifMapel, kelas: aktifKelas } = getActiveMapelKelas();
+
+      selKelas.value = aktifKelas ? normalizeKelas(aktifKelas) : '__ALL__';
+      selMapel.value = aktifMapel ? aktifMapel.toLowerCase() : '__ALL__';
+      renderRekapList();
+      showToast('Filter mengikuti Mapel & Kelas aktif');
+    }
+
+    function onRekapFilterChange() {
+      renderRekapList();
+    }
+
+    function getSelectedRekapFilters() {
+      const selKelas = document.getElementById('rekapFilterKelas');
+      const selMapel = document.getElementById('rekapFilterMapel');
+      const kelasNorm = selKelas ? selKelas.value : '__ALL__';
+      const mapelKey = selMapel ? selMapel.value : '__ALL__';
+      const kelasLabel = (selKelas && kelasNorm !== '__ALL__')
+        ? selKelas.options[selKelas.selectedIndex].text.replace(/^Kelas\s+/i, '')
+        : '';
+      const mapelLabel = (selMapel && mapelKey !== '__ALL__')
+        ? selMapel.options[selMapel.selectedIndex].text
+        : '';
+      return { kelasNorm, mapelKey, kelasLabel, mapelLabel };
+    }
+
+    function getFilteredRekapData() {
+      const { kelasNorm, mapelKey } = getSelectedRekapFilters();
       return rekapData
         .map((r, originalIdx) => ({ ...r, originalIdx }))
         .filter(r => {
-          const matchMapel = !mapel || (r.mapel || '').toLowerCase() === mapel.toLowerCase();
-          const matchKelas = !kelas || normalizeKelas(r.kelas) === normalizeKelas(kelas);
-          return matchMapel && matchKelas;
+          const matchKelas = kelasNorm === '__ALL__' || normalizeKelas(r.kelas) === kelasNorm;
+          const matchMapel = mapelKey === '__ALL__' || (r.mapel || '').trim().toLowerCase() === mapelKey;
+          return matchKelas && matchMapel;
         });
     }
 
     function renderRekapList() {
+      populateRekapFilterOptions(false);
       const list = document.getElementById('rekapList');
       const filtered = getFilteredRekapData();
+      const { kelasNorm, kelasLabel, mapelLabel } = getSelectedRekapFilters();
       document.getElementById('rekapCount').textContent = filtered.length;
 
+      // Perbarui info ringkasan filter aktif di kartu atas Rekap
+      const infoFilterEl = document.getElementById('rekapInfoMapelKelas');
+      if (infoFilterEl) {
+        const labelTampil = (kelasNorm === '__ALL__' && !mapelLabel)
+          ? 'Semua Kelas & Semua Mapel'
+          : formatLabelMapelKelas(mapelLabel, kelasLabel);
+        infoFilterEl.textContent = 'Filter Rekap: ' + labelTampil;
+      }
+
       if (!filtered.length) {
-        list.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Belum ada data siswa pada filter ini.</p>';
+        list.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Belum ada data siswa pada pilihan kelas &amp; mapel ini.</p>';
       } else {
         list.innerHTML = filtered.map((r, i) => {
           const tagInfo = [r.mapel, r.kelas ? 'Kelas ' + r.kelas : ''].filter(Boolean).join(' • ');
@@ -2628,17 +2740,20 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         }).join('');
       }
 
-      // Cek siswa di kelas aktif yang belum masuk rekap
+      // Cek siswa di kelas terpilih yang belum masuk rekap
       const belumBox = document.getElementById('belumDikoreksiBox');
-      const { kelas } = getActiveMapelKelas();
-      const masterKelasIni = getFilteredStudentsByActiveClass();
-      if (kelas && masterKelasIni.length > 0) {
-        const sudahSet = new Set(filtered.map(r => r.nama.toLowerCase().trim()));
-        const belumList = masterKelasIni.filter(s => !sudahSet.has(s.nama.toLowerCase().trim()));
-        if (belumList.length > 0) {
-          document.getElementById('belumDikoreksiCount').textContent = belumList.length;
-          document.getElementById('belumDikoreksiList').textContent = belumList.map(s => s.nama).join(', ');
-          belumBox.classList.remove('hidden');
+      if (kelasNorm !== '__ALL__' && masterSiswaList.length > 0) {
+        const masterKelasIni = masterSiswaList.filter(m => normalizeKelas(m.kelas) === kelasNorm);
+        if (masterKelasIni.length > 0) {
+          const sudahSet = new Set(filtered.map(r => r.nama.toLowerCase().trim()));
+          const belumList = masterKelasIni.filter(s => !sudahSet.has(s.nama.toLowerCase().trim()));
+          if (belumList.length > 0) {
+            document.getElementById('belumDikoreksiCount').textContent = belumList.length;
+            document.getElementById('belumDikoreksiList').textContent = belumList.map(s => s.nama).join(', ');
+            belumBox.classList.remove('hidden');
+          } else {
+            belumBox.classList.add('hidden');
+          }
         } else {
           belumBox.classList.add('hidden');
         }
@@ -2653,11 +2768,24 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       renderRekapList();
     }
 
-    function hapusSemuaRekap() {
-      if (!confirm('Hapus semua daftar skor siswa?')) return;
-      rekapData = [];
-      localStorage.setItem('kp_rekap', '[]');
+    function hapusRekapTerfilter() {
+      const filtered = getFilteredRekapData();
+      if (!filtered.length) {
+        showToast('Tidak ada data pada filter ini');
+        return;
+      }
+      const { kelasNorm, mapelKey, kelasLabel, mapelLabel } = getSelectedRekapFilters();
+      const ket = (kelasNorm === '__ALL__' && mapelKey === '__ALL__')
+        ? 'SEMUA (' + filtered.length + ') data rekap siswa'
+        : filtered.length + ' data rekap untuk ' + formatLabelMapelKelas(mapelLabel, kelasLabel);
+
+      if (!confirm('Hapus ' + ket + '?')) return;
+
+      const idxSet = new Set(filtered.map(f => f.originalIdx));
+      rekapData = rekapData.filter((_, idx) => !idxSet.has(idx));
+      localStorage.setItem('kp_rekap', JSON.stringify(rekapData));
       renderRekapList();
+      showToast('Data rekap terfilter berhasil dihapus');
     }
 
     function exportCSV() {
@@ -2668,32 +2796,32 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       }
       const namaGuru = (localStorage.getItem('kp_nama_guru') || '-').replace(/"/g, '""');
       const namaMadrasah = (localStorage.getItem('kp_nama_madrasah') || '-').replace(/"/g, '""');
-      const { mapel, kelas } = getActiveMapelKelas();
+      const { kelasLabel, mapelLabel } = getSelectedRekapFilters();
 
       let csv = 'Madrasah / Sekolah,"' + namaMadrasah + '"\n';
       csv += 'Nama Guru,"' + namaGuru + '"\n';
-      if (mapel) csv += 'Mata Pelajaran,"' + mapel.replace(/"/g, '""') + '"\n';
-      if (kelas) csv += 'Kelas,"' + kelas.replace(/"/g, '""') + '"\n';
+      if (mapelLabel) csv += 'Mata Pelajaran,"' + mapelLabel.replace(/"/g, '""') + '"\n';
+      if (kelasLabel) csv += 'Kelas,"' + kelasLabel.replace(/"/g, '""') + '"\n';
       csv += '\nNo,Nama Siswa,Nomor Peserta,Kelas,Mapel,Skor Perolehan,Skor Maksimal,Waktu\n';
       filtered.forEach((r, i) => {
         csv += (i + 1) + ',"' +
           r.nama.replace(/"/g, '""') + '","' +
           (r.noPeserta || '').replace(/"/g, '""') + '","' +
-          (r.kelas || kelas || '').replace(/"/g, '""') + '","' +
-          (r.mapel || mapel || '').replace(/"/g, '""') + '",' +
+          (r.kelas || kelasLabel || '').replace(/"/g, '""') + '","' +
+          (r.mapel || mapelLabel || '').replace(/"/g, '""') + '",' +
           r.skor + ',' + r.maks + ',' + r.waktu + '\n';
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      const suffix = [mapel, kelas].filter(Boolean).join('_').replace(/[^a-zA-Z0-9]/g, '_') || 'Semua';
+      const suffix = [mapelLabel, kelasLabel].filter(Boolean).join('_').replace(/[^a-zA-Z0-9]/g, '_') || 'Semua';
       a.download = 'Rekap_Skor_' + suffix + '_' + new Date().toISOString().slice(0, 10) + '.csv';
       a.click();
       URL.revokeObjectURL(url);
 
       incStat('kp_stat_export');
-      sendTelemetry('EXPORT_CSV', { jumlah_siswa: filtered.length, mapel, kelas });
+      sendTelemetry('EXPORT_CSV', { jumlah_siswa: filtered.length, mapel: mapelLabel, kelas: kelasLabel });
     }
 
     function bagikanWhatsApp() {
@@ -2704,13 +2832,13 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       }
       const namaGuru = localStorage.getItem('kp_nama_guru') || '-';
       const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '-';
-      const { mapel, kelas } = getActiveMapelKelas();
+      const { kelasLabel, mapelLabel } = getSelectedRekapFilters();
 
       let teks = '*REKAP SKOR URAIAN*\n';
       teks += 'Madrasah: *' + namaMadrasah + '*\n';
       teks += 'Guru: ' + namaGuru + '\n';
-      if (mapel || kelas) {
-        teks += 'Mapel / Kelas: *' + formatLabelMapelKelas(mapel, kelas) + '*\n';
+      if (mapelLabel || kelasLabel) {
+        teks += 'Mapel / Kelas: *' + formatLabelMapelKelas(mapelLabel, kelasLabel) + '*\n';
       }
       teks += '\n';
 
@@ -2720,7 +2848,7 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank');
 
       incStat('kp_stat_export');
-      sendTelemetry('SHARE_WHATSAPP', { jumlah_siswa: filtered.length, mapel, kelas });
+      sendTelemetry('SHARE_WHATSAPP', { jumlah_siswa: filtered.length, mapel: mapelLabel, kelas: kelasLabel });
     }
 
     // --- PWA MANIFEST & SERVICE WORKER ---
