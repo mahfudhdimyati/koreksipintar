@@ -1074,6 +1074,20 @@
       document.getElementById('rekapInfoMapelKelas').textContent = 'Mapel & Kelas Aktif: ' + label;
     }
 
+    function sortPresetsByMapelKelas(list) {
+      return [...list].sort((a, b) => {
+        const mapelCmp = String(a.mapel || '').trim().localeCompare(String(b.mapel || '').trim(), 'id', {
+          numeric: true,
+          sensitivity: 'base'
+        });
+        if (mapelCmp !== 0) return mapelCmp;
+        return String(a.kelas || '').trim().localeCompare(String(b.kelas || '').trim(), 'id', {
+          numeric: true,
+          sensitivity: 'base'
+        });
+      });
+    }
+
     function simpanSebagaiPaketBaru() {
       const mapel = document.getElementById('inputMapel').value.trim();
       const kelas = document.getElementById('inputKelas').value.trim();
@@ -1124,8 +1138,8 @@
         });
       }
 
-      // Urutkan terbaru di depan
-      savedPresets.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      // Urutkan otomatis berdasarkan Abjad: Mapel dulu, diikuti Kelas
+      savedPresets = sortPresetsByMapelKelas(savedPresets);
       activePresetId = presetId;
 
       localStorage.setItem('kp_presets', JSON.stringify(savedPresets));
@@ -1142,6 +1156,7 @@
 
       activePresetId = preset.id;
       preset.updatedAt = Date.now();
+      savedPresets = sortPresetsByMapelKelas(savedPresets);
       localStorage.setItem('kp_active_preset_id', activePresetId);
       localStorage.setItem('kp_presets', JSON.stringify(savedPresets));
 
@@ -1170,7 +1185,7 @@
       if (!preset) return;
       if (!confirm('Hapus paket kunci "' + formatLabelMapelKelas(preset.mapel, preset.kelas) + '"?')) return;
 
-      savedPresets = savedPresets.filter(p => p.id !== activePresetId);
+      savedPresets = sortPresetsByMapelKelas(savedPresets.filter(p => p.id !== activePresetId));
       activePresetId = savedPresets.length ? savedPresets[0].id : '';
       localStorage.setItem('kp_presets', JSON.stringify(savedPresets));
       localStorage.setItem('kp_active_preset_id', activePresetId);
@@ -1183,6 +1198,8 @@
       const dropdown = document.getElementById('presetDropdown');
       const btnHapus = document.getElementById('btnHapusPaket');
 
+      savedPresets = sortPresetsByMapelKelas(savedPresets);
+
       if (!savedPresets.length) {
         chipsContainer.innerHTML = '<span class="text-[11px] text-slate-400 italic">Belum ada paket tersimpan. Isi Mapel &amp; Kelas lalu klik "Simpan Sebagai Paket Mapel/Kelas".</span>';
         dropdown.innerHTML = '<option value="">-- Belum Ada Paket Tersimpan --</option>';
@@ -1190,7 +1207,7 @@
         return;
       }
 
-      // Render maksimal 6 chip cepat teratas
+      // Render maksimal 6 chip cepat teratas sesuai urutan abjad Mapel -> Kelas
       const topPresets = savedPresets.slice(0, 6);
       chipsContainer.innerHTML = topPresets.map(p => {
         const isActive = p.id === activePresetId;
@@ -1205,7 +1222,7 @@
         `;
       }).join('');
 
-      // Render semua paket di dropdown
+      // Render semua paket di dropdown terurut otomatis berdasarkan Abjad: Mapel -> Kelas
       dropdown.innerHTML = '<option value="">-- Pilih Semua Paket (' + savedPresets.length + ') --</option>' +
         savedPresets.map(p => {
           const label = formatLabelMapelKelas(p.mapel, p.kelas);
