@@ -126,6 +126,17 @@
           </button>
         </div>
 
+        <!-- Bar Cadangkan & Pulihkan Paket Soal/Kunci -->
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportPaketBackup()" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold py-2 px-2.5 rounded-xl flex items-center justify-center gap-1.5 transition">
+            <span>↓ Cadangkan Semua Paket</span>
+          </button>
+          <button type="button" onclick="document.getElementById('inputImportPaketBackup').click()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold py-2 px-2.5 rounded-xl flex items-center justify-center gap-1.5 transition">
+            <span>↑ Pulihkan Paket</span>
+          </button>
+          <input id="inputImportPaketBackup" type="file" accept=".json,application/json" onchange="importPaketBackup(event)" class="hidden" />
+        </div>
+
         <!-- Input Nama Mapel & Kelas Aktif -->
         <div class="grid grid-cols-5 gap-2.5 pt-1 border-t border-slate-100">
           <div class="col-span-3">
@@ -1178,6 +1189,73 @@
     function pilihPaketDariDropdown(val) {
       if (!val) return;
       muatPaketById(val);
+    }
+
+    function exportPaketBackup() {
+      if (!savedPresets.length) {
+        showToast('Belum ada paket soal/kunci yang tersimpan untuk dicadangkan');
+        return;
+      }
+      const backupPayload = {
+        app: 'korekSIpintar',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        presets: savedPresets
+      };
+      const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Backup_Paket_korekSIpintar_' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Berhasil mengunduh cadangan ' + savedPresets.length + ' paket!');
+      sendTelemetry('EXPORT_PAKET_BACKUP', { jumlah_paket: savedPresets.length });
+    }
+
+    function importPaketBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const incomingList = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.presets) ? parsed.presets : []);
+          if (!incomingList.length) {
+            showToast('File cadangan tidak berisi paket soal yang valid');
+            return;
+          }
+          let addedCount = 0;
+          let updatedCount = 0;
+          incomingList.forEach(item => {
+            if (!item || (!item.mapel && !item.kelas && !item.soal && !item.kunci)) return;
+            const existingIdx = savedPresets.findIndex(p =>
+              String(p.mapel || '').toLowerCase() === String(item.mapel || '').toLowerCase() &&
+              normalizeKelas(p.kelas) === normalizeKelas(item.kelas)
+            );
+            if (existingIdx >= 0) {
+              savedPresets[existingIdx] = { ...savedPresets[existingIdx], ...item, updatedAt: Date.now() };
+              updatedCount++;
+            } else {
+              savedPresets.push({
+                ...item,
+                id: item.id || ('PKT-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6)),
+                updatedAt: Date.now()
+              });
+              addedCount++;
+            }
+          });
+          savedPresets = sortPresetsByMapelKelas(savedPresets);
+          localStorage.setItem('kp_presets', JSON.stringify(savedPresets));
+          renderPresetsUI();
+          showToast('Pulihkan selesai: ' + addedCount + ' baru, ' + updatedCount + ' diperbarui');
+          sendTelemetry('IMPORT_PAKET_BACKUP', { added: addedCount, updated: updatedCount, total: savedPresets.length });
+        } catch (err) {
+          showToast('Gagal membaca file cadangan: format tidak valid');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     }
 
     function hapusPaketAktif() {
