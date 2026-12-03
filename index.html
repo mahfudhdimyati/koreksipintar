@@ -405,6 +405,17 @@
               </select>
             </div>
           </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Urutkan Daftar</label>
+            <select id="rekapSortOrder" onchange="onRekapSortChange()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="nama_asc">Nama Siswa (A → Z)</option>
+              <option value="nama_desc">Nama Siswa (Z → A)</option>
+              <option value="nopes_asc">Nomor Peserta (Terkecil → Terbesar)</option>
+              <option value="skor_desc">Skor Tertinggi → Terendah</option>
+              <option value="waktu_asc">Urutan Waktu Scan (Terlama → Terbaru)</option>
+              <option value="waktu_desc">Urutan Waktu Scan (Terbaru → Terlama)</option>
+            </select>
+          </div>
         </div>
 
         <div class="flex items-center justify-between gap-2">
@@ -988,6 +999,9 @@
       document.getElementById('nomorTerakhirPG').value = localStorage.getItem('kp_pg_last') || '';
       document.getElementById('inputSoal').value = localStorage.getItem('kp_soal') || '';
       document.getElementById('inputKunci').value = localStorage.getItem('kp_kunci') || '';
+      const savedSort = localStorage.getItem('kp_rekap_sort') || 'nama_asc';
+      const sortEl = document.getElementById('rekapSortOrder');
+      if (sortEl) sortEl.value = savedSort;
     }
 
     function updateHeaderBadge(apiKey, model) {
@@ -2700,15 +2714,44 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       return { kelasNorm, mapelKey, kelasLabel, mapelLabel };
     }
 
+    function onRekapSortChange() {
+      const selSort = document.getElementById('rekapSortOrder');
+      if (selSort) {
+        try { localStorage.setItem('kp_rekap_sort', selSort.value); } catch (e) {}
+      }
+      renderRekapList();
+    }
+
     function getFilteredRekapData() {
       const { kelasNorm, mapelKey } = getSelectedRekapFilters();
-      return rekapData
+      const selSort = document.getElementById('rekapSortOrder');
+      const sortMode = selSort ? selSort.value : (localStorage.getItem('kp_rekap_sort') || 'nama_asc');
+
+      const filtered = rekapData
         .map((r, originalIdx) => ({ ...r, originalIdx }))
         .filter(r => {
           const matchKelas = kelasNorm === '__ALL__' || normalizeKelas(r.kelas) === kelasNorm;
           const matchMapel = mapelKey === '__ALL__' || (r.mapel || '').trim().toLowerCase() === mapelKey;
           return matchKelas && matchMapel;
         });
+
+      filtered.sort((a, b) => {
+        if (sortMode === 'nama_asc') {
+          return String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { sensitivity: 'base' });
+        } else if (sortMode === 'nama_desc') {
+          return String(b.nama || '').localeCompare(String(a.nama || ''), 'id', { sensitivity: 'base' });
+        } else if (sortMode === 'nopes_asc') {
+          return String(a.noPeserta || 'zzz').localeCompare(String(b.noPeserta || 'zzz'), 'id', { numeric: true, sensitivity: 'base' });
+        } else if (sortMode === 'skor_desc') {
+          return (Number(b.skor) || 0) - (Number(a.skor) || 0) ||
+                 String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { sensitivity: 'base' });
+        } else if (sortMode === 'waktu_desc') {
+          return b.originalIdx - a.originalIdx;
+        }
+        return a.originalIdx - b.originalIdx;
+      });
+
+      return filtered;
     }
 
     function renderRekapList() {
@@ -2737,7 +2780,7 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
               <div class="min-w-0">
                 <p class="font-semibold text-sm text-slate-800 truncate">${i + 1}. ${r.nama}</p>
                 <p class="text-[11px] text-slate-400 truncate">
-                  ${r.noPeserta ? r.noPeserta + ' • ' : ''}${tagInfo ? tagInfo + ' • ' : ''}Maks ${r.maks} • ${r.waktu}
+                  ${r.noPeserta ? r.noPeserta + ' • ' : ''}${tagInfo ? tagInfo + ' • ' : ''}Maks ${r.maks} • ${r.waktu}${r.syncedSheet ? ' • <span class="text-emerald-600 font-semibold">Terkirim ✓</span>' : ''}
                 </p>
               </div>
               <div class="flex items-center gap-3 shrink-0">
@@ -2799,6 +2842,14 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
 
     const REKAP_SHEET = 'REKAP_NILAI_URAIAN';
 
+    function buatKunciUnikRekap(r, fallbackMapel, fallbackKelas) {
+      const nama = String(r.nama || '').trim().toLowerCase();
+      const noPeserta = String(r.noPeserta || '').trim().toLowerCase();
+      const kelas = normalizeKelas(r.kelas || fallbackKelas || '');
+      const mapel = String(r.mapel || fallbackMapel || '').trim().toLowerCase();
+      return [nama, noPeserta, kelas, mapel].join('|');
+    }
+
     async function kirimKeGoogleSheets() {
       const filtered = getFilteredRekapData();
       if (!filtered.length) {
@@ -2808,52 +2859,45 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
 
       const btn = document.getElementById('btnKirimSheet');
       const statusEl = document.getElementById('sheetSyncStatusText');
-      const namaGuru = localStorage.getItem('kp_nama_guru') || '-';
-      const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '-';
       const { kelasLabel, mapelLabel } = getSelectedRekapFilters();
-      const waktuKirim = new Date().toLocaleString('id-ID');
-      const deviceId = getDeviceId();
+      const waktuKirim = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+      // Dedup lokal: jika ada siswa yang sama di filter ini, ambil entri terbarunya
+      const uniqueMap = new Map();
+      filtered.forEach(r => {
+        const key = buatKunciUnikRekap(r, mapelLabel, kelasLabel);
+        uniqueMap.set(key, r);
+      });
+      const uniqueList = Array.from(uniqueMap.values());
 
       btn.disabled = true;
       btn.classList.add('opacity-70');
       const origHtml = btn.innerHTML;
-      btn.innerHTML = '<span>Mengirim ' + filtered.length + ' data ke Google Sheets...</span>';
+      btn.innerHTML = '<span>Mengirim ' + uniqueList.length + ' data ke Google Sheets...</span>';
 
       statusEl.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'bg-rose-50', 'text-rose-700', 'border-rose-200');
       statusEl.className = 'text-[11px] font-medium px-3 py-2 rounded-xl text-center bg-blue-50 text-blue-700 border border-blue-200';
-      statusEl.textContent = 'Menghubungkan & mengirim ' + filtered.length + ' baris nilai ke tab ' + REKAP_SHEET + '...';
+      statusEl.textContent = 'Menyinkronkan ' + uniqueList.length + ' baris nilai ke tab ' + REKAP_SHEET + '...';
 
-      const rowsPayload = filtered.map((r, idx) => ({
+      // Tepat 7 kolom inti yang bersih & ringkas
+      const rowsPayload = uniqueList.map((r, idx) => ({
         no: idx + 1,
-        waktu_kirim: waktuKirim,
-        madrasah: namaMadrasah,
-        nama_guru: namaGuru,
-        mata_pelajaran: r.mapel || mapelLabel || '-',
-        kelas: r.kelas || kelasLabel || '-',
         nama_siswa: r.nama,
         nomor_peserta: r.noPeserta || '-',
+        kelas: r.kelas || kelasLabel || '-',
+        mata_pelajaran: r.mapel || mapelLabel || '-',
         skor_perolehan: r.skor,
-        skor_maksimal: r.maks,
-        nilai_persen: r.maks > 0 ? Math.round((r.skor / r.maks) * 100) : r.skor,
-        waktu_koreksi: r.waktu || '-',
-        device_id: deviceId
+        skor_maksimal: r.maks
       }));
 
       const payload = {
-        action: 'saveRekapNilai',
+        action: 'upsertRekapNilai',
+        upsert: true,
+        uniqueKeys: ['nama_siswa', 'nomor_peserta', 'kelas', 'mata_pelajaran'],
         sheet: REKAP_SHEET,
         tab: REKAP_SHEET,
         sheetName: REKAP_SHEET,
-        timestamp: new Date().toISOString(),
-        waktu_lokal: waktuKirim,
-        device_id: deviceId,
-        nama_guru: namaGuru,
-        madrasah: namaMadrasah,
-        mapel: mapelLabel || 'Semua Mapel',
-        kelas: kelasLabel || 'Semua Kelas',
-        jumlah_siswa: filtered.length,
-        rows: rowsPayload,
-        data: rowsPayload
+        rows: rowsPayload
       };
 
       try {
@@ -2864,13 +2908,22 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
           body: JSON.stringify(payload)
         });
 
+        // Tandai item sebagai sudah disinkronkan di penyimpanan lokal
+        const sentKeys = new Set(uniqueMap.keys());
+        rekapData = rekapData.map(item => {
+          const k = buatKunciUnikRekap(item, '', '');
+          return sentKeys.has(k) ? { ...item, syncedSheet: true } : item;
+        });
+        localStorage.setItem('kp_rekap', JSON.stringify(rekapData));
+        renderRekapList();
+
         statusEl.className = 'text-[11px] font-semibold px-3 py-2 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200';
-        statusEl.textContent = 'Terkirim! ' + filtered.length + ' data siswa telah dikirim ke Google Sheets (' + REKAP_SHEET + ') pada ' + waktuKirim + '.';
-        showToast('Berhasil mengirim ' + filtered.length + ' data ke Google Sheets');
+        statusEl.textContent = 'Tersinkron! ' + uniqueList.length + ' data siswa (7 kolom) dikirim ke ' + REKAP_SHEET + ' pukul ' + waktuKirim + '.';
+        showToast('Berhasil sinkron ' + uniqueList.length + ' data ke Google Sheets');
 
         incStat('kp_stat_export');
         sendTelemetry('KIRIM_REKAP_SHEETS', {
-          jumlah_siswa: filtered.length,
+          jumlah_siswa: uniqueList.length,
           mapel: mapelLabel || 'Semua',
           kelas: kelasLabel || 'Semua',
           target_sheet: REKAP_SHEET
