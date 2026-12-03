@@ -422,13 +422,22 @@
           <p id="belumDikoreksiList" class="text-[11px] text-amber-900 leading-relaxed"></p>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 pt-2">
-          <button onclick="exportCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-xs">
-            Unduh Excel (CSV)
+        <div class="space-y-2 pt-2">
+          <button id="btnKirimSheet" onclick="kirimKeGoogleSheets()" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl text-xs shadow transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <span>Kirim Rekap ke Google Sheets</span>
           </button>
-          <button onclick="bagikanWhatsApp()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs">
-            Kirim WhatsApp
-          </button>
+          <p id="sheetSyncStatusText" class="hidden text-[11px] font-medium px-3 py-2 rounded-xl text-center"></p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-xs">
+              Unduh Excel (CSV)
+            </button>
+            <button onclick="bagikanWhatsApp()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs">
+              Kirim WhatsApp
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -2786,6 +2795,95 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
       localStorage.setItem('kp_rekap', JSON.stringify(rekapData));
       renderRekapList();
       showToast('Data rekap terfilter berhasil dihapus');
+    }
+
+    const REKAP_SHEET = 'REKAP_NILAI_URAIAN';
+
+    async function kirimKeGoogleSheets() {
+      const filtered = getFilteredRekapData();
+      if (!filtered.length) {
+        showToast('Belum ada data pada filter ini untuk dikirim ke Sheet');
+        return;
+      }
+
+      const btn = document.getElementById('btnKirimSheet');
+      const statusEl = document.getElementById('sheetSyncStatusText');
+      const namaGuru = localStorage.getItem('kp_nama_guru') || '-';
+      const namaMadrasah = localStorage.getItem('kp_nama_madrasah') || '-';
+      const { kelasLabel, mapelLabel } = getSelectedRekapFilters();
+      const waktuKirim = new Date().toLocaleString('id-ID');
+      const deviceId = getDeviceId();
+
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      const origHtml = btn.innerHTML;
+      btn.innerHTML = '<span>Mengirim ' + filtered.length + ' data ke Google Sheets...</span>';
+
+      statusEl.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'bg-rose-50', 'text-rose-700', 'border-rose-200');
+      statusEl.className = 'text-[11px] font-medium px-3 py-2 rounded-xl text-center bg-blue-50 text-blue-700 border border-blue-200';
+      statusEl.textContent = 'Menghubungkan & mengirim ' + filtered.length + ' baris nilai ke tab ' + REKAP_SHEET + '...';
+
+      const rowsPayload = filtered.map((r, idx) => ({
+        no: idx + 1,
+        waktu_kirim: waktuKirim,
+        madrasah: namaMadrasah,
+        nama_guru: namaGuru,
+        mata_pelajaran: r.mapel || mapelLabel || '-',
+        kelas: r.kelas || kelasLabel || '-',
+        nama_siswa: r.nama,
+        nomor_peserta: r.noPeserta || '-',
+        skor_perolehan: r.skor,
+        skor_maksimal: r.maks,
+        nilai_persen: r.maks > 0 ? Math.round((r.skor / r.maks) * 100) : r.skor,
+        waktu_koreksi: r.waktu || '-',
+        device_id: deviceId
+      }));
+
+      const payload = {
+        action: 'saveRekapNilai',
+        sheet: REKAP_SHEET,
+        tab: REKAP_SHEET,
+        sheetName: REKAP_SHEET,
+        timestamp: new Date().toISOString(),
+        waktu_lokal: waktuKirim,
+        device_id: deviceId,
+        nama_guru: namaGuru,
+        madrasah: namaMadrasah,
+        mapel: mapelLabel || 'Semua Mapel',
+        kelas: kelasLabel || 'Semua Kelas',
+        jumlah_siswa: filtered.length,
+        rows: rowsPayload,
+        data: rowsPayload
+      };
+
+      try {
+        await fetch(TELEMETRY_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        statusEl.className = 'text-[11px] font-semibold px-3 py-2 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200';
+        statusEl.textContent = 'Terkirim! ' + filtered.length + ' data siswa telah dikirim ke Google Sheets (' + REKAP_SHEET + ') pada ' + waktuKirim + '.';
+        showToast('Berhasil mengirim ' + filtered.length + ' data ke Google Sheets');
+
+        incStat('kp_stat_export');
+        sendTelemetry('KIRIM_REKAP_SHEETS', {
+          jumlah_siswa: filtered.length,
+          mapel: mapelLabel || 'Semua',
+          kelas: kelasLabel || 'Semua',
+          target_sheet: REKAP_SHEET
+        });
+      } catch (err) {
+        statusEl.className = 'text-[11px] font-semibold px-3 py-2 rounded-xl text-center bg-rose-50 text-rose-700 border border-rose-200';
+        statusEl.textContent = 'Gagal mengirim ke Google Sheets: ' + (err.message || 'Periksa koneksi internet Anda');
+        showToast('Gagal mengirim ke Google Sheets');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+        btn.innerHTML = origHtml;
+      }
     }
 
     function exportCSV() {
