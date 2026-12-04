@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="korekSIpintar" />
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="apple-touch-icon" href="./icon.png" />
+  <link rel="manifest" href="./manifest.json" />
   <title>korekSIpintar — Asisten Koreksi Uraian AI</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -55,7 +56,7 @@
           <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tentang Pengembang</p>
           <p class="text-xs font-bold text-slate-700 mt-0.5">Mahfudh, S.Pd.I</p>
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-2">
+        <div class="flex items-center justify-center gap-2">
           <a href="https://facebook.com/mahfudh.dimyati" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-3 py-1.5 rounded-xl transition">
             <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>
             <span>Facebook</span>
@@ -63,9 +64,6 @@
           <a href="https://youtube.com/@SuaraPenaSandiPurnama" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold px-3 py-1.5 rounded-xl transition">
             <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
             <span>YouTube</span>
-          </a>
-          <a href="https://saweria.co/mahfudhdimyati" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold px-3 py-1.5 rounded-xl shadow-2xs transition">
-            <span>☕ Dukung (Saweria)</span>
           </a>
         </div>
       </div>
@@ -465,17 +463,6 @@
             </button>
           </div>
         </div>
-      </div>
-
-      <!-- KARTU DUKUNG PENGEMBANG (SAWERIA) -->
-      <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl p-4 shadow-xs border border-amber-200 flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <p class="text-xs font-bold text-amber-900">Terbantu dengan korekSIpintar?</p>
-          <p class="text-[11px] text-amber-700 leading-snug mt-0.5">Traktir kopi pengembang agar aplikasi terus berkembang.</p>
-        </div>
-        <a href="https://saweria.co/mahfudhdimyati" target="_blank" rel="noopener noreferrer" class="bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-sm shrink-0 transition">
-          ☕ Saweria
-        </a>
       </div>
     </section>
   </main>
@@ -3114,33 +3101,8 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
 
     // --- PWA MANIFEST & SERVICE WORKER ---
     function registerPWA() {
-      const manifest = {
-        name: 'korekSIpintar',
-        short_name: 'korekSIpintar',
-        start_url: './index.html',
-        display: 'standalone',
-        background_color: '#f8fafc',
-        theme_color: '#2563eb',
-        icons: [
-          { src: './icon.png', sizes: '192x192', type: 'image/png' },
-          { src: './icon.png', sizes: '512x512', type: 'image/png' }
-        ]
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      const link = document.createElement('link');
-      link.rel = 'manifest';
-      link.href = URL.createObjectURL(manifestBlob);
-      document.head.appendChild(link);
-
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(regs => {
-          regs.forEach(r => r.unregister());
-        }).catch(() => {});
-      }
-      if ('caches' in window) {
-        caches.keys().then(keys => {
-          keys.forEach(k => caches.delete(k));
-        }).catch(() => {});
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
 
       window.addEventListener('beforeinstallprompt', (e) => {
