@@ -751,15 +751,42 @@
           <span>Otomatis beralih antara 3.5 Flash &amp; 3.5 Flash-Lite jika kuota sibuk</span>
         </label>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Gemini API Key Anda</label>
+        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-xs font-bold text-slate-800">Gemini API Key Anda</label>
+            <button type="button" onclick="toggleApiKeyGuide()" class="text-[11px] font-bold text-blue-600 hover:underline shrink-0">
+              Cara Dapat &amp; Isi API Key ↓
+            </button>
+          </div>
           <div class="flex gap-2">
-            <input id="inputApiKey" type="password" placeholder="AIzaSy..." class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="inputApiKey" type="password" placeholder="Tempel kode AIzaSy... di sini" class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
             <button id="btnTestApi" onclick="testApiKey()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-2 rounded-xl whitespace-nowrap">
               Tes Key
             </button>
           </div>
-          <p id="apiTestFeedback" class="hidden mt-2 text-xs font-medium px-3 py-2 rounded-lg"></p>
+          <p id="apiTestFeedback" class="hidden mt-1 text-xs font-medium px-3 py-2 rounded-lg"></p>
+
+          <!-- PANEL PANDUAN MENDAPATKAN & MENGISI GEMINI API KEY -->
+          <div id="apiKeyGuidePanel" class="hidden pt-2 border-t border-amber-200 space-y-2 text-[11px] text-slate-700">
+            <div class="bg-white border border-amber-200 rounded-lg p-2.5 space-y-1.5">
+              <p class="font-bold text-amber-900">Langkah Mendapatkan Gemini API Key (Gratis):</p>
+              <ol class="list-decimal list-inside space-y-1 text-slate-800 leading-relaxed">
+                <li>Buka situs resmi Google AI Studio di <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-bold underline">aistudio.google.com/app/apikey</a> lalu login menggunakan akun Google (Gmail) Anda.</li>
+                <li>Jika baru pertama kali masuk, centang persetujuan ketentuan layanan lalu klik <strong>Continue</strong>.</li>
+                <li>Klik tombol biru <strong>Create API key</strong> (Buat kunci API) di pojok kanan atas.</li>
+                <li>Pilih proyek Google Cloud yang muncul (atau klik <strong>Create API key in new project</strong>).</li>
+                <li>Setelah muncul kode panjang yang diawali <code>AIzaSy...</code>, klik ikon <strong>Copy</strong> (Salin) di samping kode tersebut.</li>
+              </ol>
+            </div>
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-2.5 space-y-1">
+              <p class="font-bold text-blue-900">Cara Mengisi &amp; Mengaktifkan di Aplikasi:</p>
+              <ol class="list-decimal list-inside space-y-1 text-blue-950 leading-relaxed">
+                <li>Tempel (Paste) kode <code>AIzaSy...</code> tadi ke kolom <strong>Gemini API Key Anda</strong> di atas.</li>
+                <li>Klik tombol <strong>Tes Key</strong> untuk memastikan kunci aktif &amp; valid.</li>
+                <li>Klik <strong>Simpan Pengaturan</strong> di bagian bawah — lampu indikator di kanan atas layar akan berubah menjadi <strong>hijau</strong> dan siap digunakan untuk koreksi.</li>
+              </ol>
+            </div>
+          </div>
         </div>
 
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
@@ -951,6 +978,11 @@ function doPost(e) {
           body: JSON.stringify(payload)
         }).catch(() => {});
       } catch (e) {}
+    }
+
+    function toggleApiKeyGuide() {
+      const panel = document.getElementById('apiKeyGuidePanel');
+      if (panel) panel.classList.toggle('hidden');
     }
 
     function toggleWebhookGuide() {
