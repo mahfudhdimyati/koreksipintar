@@ -1,5 +1,5 @@
 // Service Worker untuk mengaktifkan fitur instalasi PWA Koreksi Pintar di HP
-const CACHE_NAME = 'koreksi-pintar-v1';
+const CACHE_NAME = 'koreksi-pintar-v2';
 
 // Tahap instalasi Service Worker
 self.addEventListener('install', (event) => {
