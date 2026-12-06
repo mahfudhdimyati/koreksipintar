@@ -447,12 +447,20 @@
         </div>
 
         <div class="space-y-2 pt-2">
-          <button id="btnKirimSheet" onclick="kirimKeGoogleSheets()" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl text-xs shadow transition flex items-center justify-center gap-2">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-            </svg>
-            <span>Kirim Rekap ke Google Sheets</span>
-          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnKirimSheet" onclick="kirimKeGoogleSheets()" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3 px-2.5 rounded-xl text-xs shadow transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              <span>Kirim ke Sheet</span>
+            </button>
+            <button id="btnTarikSheet" onclick="tarikRekapDariGoogleSheets()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold py-3 px-2.5 rounded-xl text-xs shadow transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+              </svg>
+              <span>Tarik dari Sheet</span>
+            </button>
+          </div>
           <p id="sheetSyncStatusText" class="hidden text-[11px] font-medium px-3 py-2 rounded-xl text-center"></p>
           <div class="grid grid-cols-2 gap-2">
             <button onclick="exportCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-xs">
@@ -3029,6 +3037,116 @@ Kembalikan HANYA JSON valid dengan format persis berikut tanpa markdown:
         statusEl.className = 'text-[11px] font-semibold px-3 py-2 rounded-xl text-center bg-rose-50 text-rose-700 border border-rose-200';
         statusEl.textContent = 'Gagal mengirim ke Google Sheets: ' + (err.message || 'Periksa koneksi internet Anda');
         showToast('Gagal mengirim ke Google Sheets');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    async function tarikRekapDariGoogleSheets() {
+      const btn = document.getElementById('btnTarikSheet');
+      const statusEl = document.getElementById('sheetSyncStatusText');
+      const { kelasNorm, mapelKey, kelasLabel, mapelLabel } = getSelectedRekapFilters();
+      const waktuTarik = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      const origHtml = btn.innerHTML;
+      btn.innerHTML = '<span>Menarik data...</span>';
+
+      statusEl.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'bg-rose-50', 'text-rose-700', 'border-rose-200');
+      statusEl.className = 'text-[11px] font-medium px-3 py-2 rounded-xl text-center bg-indigo-50 text-indigo-700 border border-indigo-200';
+      statusEl.textContent = 'Mengambil rekap nilai dari tab ' + REKAP_SHEET + '...';
+
+      try {
+        const url = TELEMETRY_URL + '?action=getRekapNilai&sheet=' + encodeURIComponent(REKAP_SHEET) + '&t=' + Date.now();
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+
+        if (json.status === 'error') {
+          throw new Error(json.message || 'Gagal membaca data dari Google Sheets');
+        }
+
+        const allRows = Array.isArray(json.data) ? json.data : [];
+        if (!allRows.length) {
+          statusEl.className = 'text-[11px] font-semibold px-3 py-2 rounded-xl text-center bg-amber-50 text-amber-700 border border-amber-200';
+          statusEl.textContent = 'Tab ' + REKAP_SHEET + ' di Google Sheets masih kosong.';
+          showToast('Data di Google Sheets masih kosong');
+          return;
+        }
+
+        const matchedRows = allRows.filter(row => {
+          const matchKelas = kelasNorm === '__ALL__' || normalizeKelas(row.kelas) === kelasNorm;
+          const matchMapel = mapelKey === '__ALL__' || String(row.mapel || '').trim().toLowerCase() === mapelKey;
+          return matchKelas && matchMapel;
+        });
+
+        if (!matchedRows.length) {
+          const filterLabel = formatLabelMapelKelas(mapelLabel, kelasLabel);
+          statusEl.className = 'text-[11px] font-semibold px-3 py-2 rounded-xl text-center bg-amber-50 text-amber-700 border border-amber-200';
+          statusEl.textContent = 'Tidak ditemukan data di Sheet untuk filter: ' + filterLabel + '.';
+          showToast('Tidak ada data yang cocok dengan filter');
+          return;
+        }
+
+        const existingIndexMap = new Map();
+        rekapData.forEach((item, idx) => {
+          const key = buatKunciUnikRekap(item, '', '');
+          existingIndexMap.set(key, idx);
+        });
+
+        let addedCount = 0;
+        let updatedCount = 0;
+
+        matchedRows.forEach(row => {
+          const cleanItem = {
+            nama: String(row.nama || '').trim(),
+            noPeserta: String(row.noPeserta || '').trim(),
+            mapel: String(row.mapel || '').trim(),
+            kelas: String(row.kelas || '').trim(),
+            skor: Number(row.skor) || 0,
+            maks: Number(row.maks) || 0,
+            nilai: Number(row.skor) || 0,
+            waktu: 'Sync ' + waktuTarik,
+            syncedSheet: true
+          };
+
+          const key = buatKunciUnikRekap(cleanItem, '', '');
+          if (existingIndexMap.has(key)) {
+            const targetIdx = existingIndexMap.get(key);
+            rekapData[targetIdx] = {
+              ...rekapData[targetIdx],
+              ...cleanItem
+            };
+            updatedCount++;
+          } else {
+            rekapData.push(cleanItem);
+            existingIndexMap.set(key, rekapData.length - 1);
+            addedCount++;
+          }
+        });
+
+        localStorage.setItem('kp_rekap', JSON.stringify(rekapData));
+        populateRekapFilterOptions(false);
+        renderRekapList();
+
+        statusEl.className = 'text-[11px] font-semibold px-3 py-2 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200';
+        statusEl.textContent = 'Berhasil tarik dari Sheet! (' + addedCount + ' data baru, ' + updatedCount + ' diperbarui pukul ' + waktuTarik + ').';
+        showToast('Sinkron selesai: +' + addedCount + ' baru, ' + updatedCount + ' diperbarui');
+
+        sendTelemetry('TARIK_REKAP_SHEETS', {
+          jumlah_ditarik: matchedRows.length,
+          baru: addedCount,
+          diperbarui: updatedCount,
+          filter_kelas: kelasLabel || 'Semua',
+          filter_mapel: mapelLabel || 'Semua'
+        });
+      } catch (err) {
+        statusEl.className = 'text-[11px] font-semibold px-3 py-2 rounded-xl text-center bg-rose-50 text-rose-700 border border-rose-200';
+        statusEl.textContent = 'Gagal menarik data: ' + (err.message || 'Periksa koneksi internet Anda');
+        showToast('Gagal menarik data dari Sheet');
       } finally {
         btn.disabled = false;
         btn.classList.remove('opacity-70');
