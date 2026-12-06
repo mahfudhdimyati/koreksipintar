@@ -516,12 +516,12 @@
         </div>
 
         <!-- SUB-TAB DI DALAM REKAP: DAFTAR NILAI | ANALISIS BUTIR & REMEDIAL -->
-        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
-          <button type="button" id="subRekapBtnNilai" onclick="setRekapSubView('nilai')" class="py-1.5 px-2 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-xs transition">
-            Daftar Nilai (<span id="rekapCount">0</span>)
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="subRekapBtnNilai" onclick="setRekapSubView('nilai')" class="py-2.5 px-2.5 rounded-xl text-xs font-extrabold bg-blue-600 text-white border border-blue-600 shadow-sm transition">
+            📋 Daftar Nilai (<span id="rekapCount">0</span>)
           </button>
-          <button type="button" id="subRekapBtnAnalisis" onclick="setRekapSubView('analisis')" class="py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition">
-            Analisis Butir &amp; Remedial
+          <button type="button" id="subRekapBtnAnalisis" onclick="setRekapSubView('analisis')" class="py-2.5 px-2.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+            📊 Analisis Butir &amp; Remedial
           </button>
         </div>
 
@@ -2999,12 +2999,12 @@ Kembalikan HANYA JSON valid tanpa markdown:
       const btnNilai = document.getElementById('subRekapBtnNilai');
       const btnAnalisis = document.getElementById('subRekapBtnAnalisis');
       if (isAnalisis) {
-        btnAnalisis.className = 'py-1.5 px-2 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-xs transition';
-        btnNilai.className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition';
+        btnAnalisis.className = 'py-2.5 px-2.5 rounded-xl text-xs font-extrabold bg-amber-600 text-white border border-amber-600 shadow-sm transition';
+        btnNilai.className = 'py-2.5 px-2.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition';
         renderAnalisisDanRemedial();
       } else {
-        btnNilai.className = 'py-1.5 px-2 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-xs transition';
-        btnAnalisis.className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition';
+        btnNilai.className = 'py-2.5 px-2.5 rounded-xl text-xs font-extrabold bg-blue-600 text-white border border-blue-600 shadow-sm transition';
+        btnAnalisis.className = 'py-2.5 px-2.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition';
       }
     }
 
