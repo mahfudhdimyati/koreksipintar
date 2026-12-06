@@ -490,10 +490,7 @@
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold text-slate-700">Filter Kelas &amp; Mapel</span>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="tarikRekapDariSheets()" class="text-[11px] text-emerald-700 font-bold hover:underline">↓ Tarik dari Sheet</button>
-              <button type="button" onclick="sinkronFilterRekapKeAktif()" class="text-[11px] text-blue-600 font-semibold hover:underline">Ikuti Aktif</button>
-            </div>
+            <button type="button" onclick="sinkronFilterRekapKeAktif()" class="text-[11px] text-blue-600 font-semibold hover:underline">Ikuti Aktif</button>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -591,14 +588,22 @@
           </div>
         </div>
 
-        <!-- TOMBOL SINKRONISASI GOOGLE SHEETS & EXPORT -->
+        <!-- TOMBOL SINKRONISASI 2 ARAH GOOGLE SHEETS & EXPORT -->
         <div class="space-y-2 pt-2 border-t border-slate-100">
-          <button id="btnKirimSheet" onclick="kirimKeGoogleSheets()" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl text-xs shadow transition flex items-center justify-center gap-2">
+          <button id="btnSinkronDuaArah" onclick="sinkronDuaArahSheets()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl text-xs shadow transition flex items-center justify-center gap-2">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
             </svg>
-            <span>Kirim &amp; Gabung ke Google Sheets (1 Sheet)</span>
+            <span>Sinkronisasi 2 Arah Google Sheets (Tarik &amp; Gabung)</span>
           </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnTarikSheet" onclick="tarikRekapDariSheets()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold py-2 rounded-xl text-[11px] transition flex items-center justify-center gap-1">
+              <span>↓ Tarik Saja</span>
+            </button>
+            <button id="btnKirimSheet" onclick="kirimKeGoogleSheets()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold py-2 rounded-xl text-[11px] transition flex items-center justify-center gap-1">
+              <span>↑ Kirim Saja</span>
+            </button>
+          </div>
           <p id="sheetSyncStatusText" class="hidden text-[11px] font-medium px-3 py-2 rounded-xl text-center"></p>
           <div class="grid grid-cols-2 gap-2">
             <button onclick="exportCSV()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-xs">
@@ -3277,7 +3282,44 @@ Kembalikan HANYA JSON valid tanpa markdown:
     }
 
     // --- SINKRONISASI DUA ARAH KE 1 GOOGLE SHEETS TERPADU ---
-    async function tarikRekapDariSheets() {
+    async function sinkronDuaArahSheets() {
+      const baseUrl = getScriptUrl();
+      if (!baseUrl) {
+        openApiModal();
+        document.getElementById('webhookGuidePanel').classList.remove('hidden');
+        showToast('Setel URL Web App Google Sheets Anda di Pengaturan terlebih dahulu');
+        return;
+      }
+      const btn2Arah = document.getElementById('btnSinkronDuaArah');
+      const statusEl = document.getElementById('sheetSyncStatusText');
+      if (btn2Arah) {
+        btn2Arah.disabled = true;
+        btn2Arah.classList.add('opacity-70');
+      }
+      if (statusEl) {
+        statusEl.className = 'text-[11px] font-medium px-3 py-2 rounded-xl text-center bg-indigo-50 text-indigo-700 border border-indigo-200';
+        statusEl.textContent = 'Tahap 1/2: Menarik & menggabungkan data dari Google Sheets...';
+      }
+      try {
+        await tarikRekapDariSheets(true);
+        if (statusEl) {
+          statusEl.textContent = 'Tahap 2/2: Mengirim hasil gabungan terbaru ke Google Sheets...';
+        }
+        await kirimKeGoogleSheets(true);
+        if (statusEl) {
+          statusEl.className = 'text-[11px] font-semibold px-3 py-2 rounded-xl text-center bg-emerald-50 text-emerald-700 border border-emerald-200';
+          statusEl.textContent = 'Sinkronisasi 2 Arah Selesai! Data HP & Google Sheets sudah terpadu.';
+        }
+        showToast('Sinkronisasi 2 Arah (Tarik & Kirim) selesai!');
+      } finally {
+        if (btn2Arah) {
+          btn2Arah.disabled = false;
+          btn2Arah.classList.remove('opacity-70');
+        }
+      }
+    }
+
+    async function tarikRekapDariSheets(silent = false) {
       const baseUrl = getScriptUrl();
       if (!baseUrl) {
         openApiModal();
@@ -3286,7 +3328,7 @@ Kembalikan HANYA JSON valid tanpa markdown:
         return;
       }
       const { kelasLabel, mapelLabel } = getSelectedRekapFilters();
-      showToast('Menarik nilai gabungan PG + Uraian dari Google Sheets...');
+      if (!silent) showToast('Menarik nilai gabungan PG + Uraian dari Google Sheets...');
       try {
         const url = baseUrl + '?action=get_recap&kelas=' + encodeURIComponent(kelasLabel) + '&mapel=' + encodeURIComponent(mapelLabel) + '&t=' + Date.now();
         const res = await fetch(url);
@@ -3302,24 +3344,33 @@ Kembalikan HANYA JSON valid tanpa markdown:
             normalizeKelas(r.kelas) === normalizeKelas(s.kelas) &&
             String(r.mapel || '').toLowerCase() === String(s.mapel || '').toLowerCase()
           );
+          const localRow = idx >= 0 ? rekapData[idx] : null;
+          const jmlSoalPg = Math.max(Number(s.jmlSoalPg) || 0, localRow ? (Number(localRow.jmlSoalPg) || 0) : 0);
+          const skorPg = (Number(s.skorPg) > 0) ? Number(s.skorPg) : (localRow ? (Number(localRow.skorPg) || 0) : 0);
+          const benarPg = (Number(s.skorPg) > 0) ? (Number(s.benarPg) || 0) : (localRow ? (Number(localRow.benarPg) || 0) : 0);
+          const salahPg = (Number(s.skorPg) > 0) ? (Number(s.salahPg) || 0) : (localRow ? (Number(localRow.salahPg) || 0) : 0);
+          const kosongPg = (Number(s.skorPg) > 0) ? (Number(s.kosongPg) || 0) : (localRow ? (Number(localRow.kosongPg) || 0) : 0);
+          const skorUraian = (Number(s.skorUraian) > 0) ? Number(s.skorUraian) : (localRow ? (Number(localRow.skorUraian) || 0) : 0);
+          const maksUraian = Math.max(Number(s.maksUraian) || 0, localRow ? (Number(localRow.maksUraian) || 0) : 0);
+          const nilaiAkhir = Math.round((skorPg + skorUraian) * 100) / 100;
           const merged = {
             nama: s.nama,
-            noPeserta: s.noPeserta || '',
+            noPeserta: s.noPeserta || (localRow ? localRow.noPeserta : '') || '',
             mapel: s.mapel || '',
             kelas: s.kelas || '',
-            jmlSoalPg: Number(s.jmlSoalPg) || 0,
-            benarPg: Number(s.benarPg) || 0,
-            salahPg: Number(s.salahPg) || 0,
-            kosongPg: Number(s.kosongPg) || 0,
-            skorPg: Number(s.skorPg) || 0,
-            butirPg: Array.isArray(s.butirPg) ? s.butirPg : [],
-            skorUraian: Number(s.skorUraian) || 0,
-            maksUraian: Number(s.maksUraian) || 0,
-            detailUraian: idx >= 0 ? (rekapData[idx].detailUraian || []) : [],
-            nilaiAkhir: Number(s.nilaiAkhir) || 0,
-            kkm: Number(s.kkm) || getActiveKKM(),
-            waktu: 'Sheet',
-            syncedSheet: true
+            jmlSoalPg,
+            benarPg,
+            salahPg,
+            kosongPg,
+            skorPg,
+            butirPg: (Array.isArray(s.butirPg) && s.butirPg.length) ? s.butirPg : (localRow ? (localRow.butirPg || []) : []),
+            skorUraian,
+            maksUraian,
+            detailUraian: localRow ? (localRow.detailUraian || []) : [],
+            nilaiAkhir,
+            kkm: Number(s.kkm) || (localRow ? localRow.kkm : 0) || getActiveKKM(),
+            waktu: localRow ? localRow.waktu : 'Sheet',
+            syncedSheet: localRow ? Boolean(localRow.syncedSheet) : true
           };
           if (idx >= 0) rekapData[idx] = merged;
           else rekapData.push(merged);
