@@ -814,7 +814,7 @@
           detail: detailObj ? JSON.stringify(detailObj) : ''
         };
 
-        fetch(getScriptUrl(), {
+        fetch(DEFAULT_TELEMETRY_URL, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
