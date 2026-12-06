@@ -93,13 +93,13 @@
       </div>
     </div>
 
-    <!-- MODE SWITCHER TERPADU (AGAR LAYAR HP TIDAK PENUH SESAK) -->
+<!-- MODE SWITCHER TERPADU (AGAR LAYAR HP TIDAK PENUH SESAK) -->
     <div class="max-w-xl mx-auto mt-2 bg-blue-800/70 p-1 rounded-xl grid grid-cols-2 gap-1">
-      <button type="button" id="modeBtnUraian" onclick="setExamMode('URAIAN')" class="py-1.5 px-2 rounded-lg text-xs font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-blue-700 shadow-xs">
-        <span>✍️ Mode Uraian / Esai</span>
-      </button>
-      <button type="button" id="modeBtnPG" onclick="setExamMode('PG')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-blue-100 hover:bg-blue-700/60">
+      <button type="button" id="modeBtnPG" onclick="setExamMode('PG')" class="py-1.5 px-2 rounded-lg text-xs font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-indigo-700 shadow-xs">
         <span>🔘 Mode LJK PG (KLJ)</span>
+      </button>
+      <button type="button" id="modeBtnUraian" onclick="setExamMode('URAIAN')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-blue-100 hover:bg-blue-700/60">
+        <span>✍️ Mode Uraian / Esai</span>
       </button>
     </div>
   </header>
@@ -881,7 +881,7 @@
     }
 
     // --- STATE APLIKASI TERPADU (URAIAN + LJK PG) ---
-    let currentExamMode = localStorage.getItem('kp_exam_mode') || 'URAIAN'; // 'URAIAN' | 'PG'
+    let currentExamMode = localStorage.getItem('kp_exam_mode') || 'PG'; // 'PG' | 'URAIAN'
     let photos = [];
     let currentPreviewIdx = -1;
     let backgroundJobs = [];
@@ -1031,7 +1031,7 @@
 
       updateActiveMapelKelasBadges();
       if (notify) {
-        showToast(currentExamMode === 'PG' ? 'Mode LJK Pilihan Ganda (KLJ) Aktif' : 'Mode Koreksi Uraian / Esai Aktif');
+        showToast(currentExamMode === 'PG' ? 'Mode Pilihan Ganda (PG) Aktif' : 'Mode Koreksi Uraian / Esai Aktif');
       }
     }
 
