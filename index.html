@@ -2729,13 +2729,97 @@ Kembalikan HANYA JSON valid tanpa markdown:
 
       list.innerHTML = backgroundJobs.map(job => {
         if (job.status === 'processing') {
-          return `<div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs"><span class="font-semibold text-slate-700 truncate">${job.label}</span><span class="text-[11px] text-amber-700">Memproses...</span></div>`;
+          return `<div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs"><span class="font-semibold text-slate-700 truncate">${job.label}</span><span class="text-[11px] text-amber-700 shrink-0">Memproses...</span></div>`;
         } else if (job.status === 'done') {
-          return `<div onclick="bukaHasilDariJob('${job.id}')" class="flex items-center justify-between bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl px-3 py-2 text-xs cursor-pointer"><span class="font-bold text-slate-800 truncate">${job.hasil.nama_siswa} (${job.hasil.jenis})</span><span class="text-[11px] font-bold text-emerald-700">Skor ${job.hasil.totalSkor} • Lihat →</span></div>`;
+          return `<div onclick="bukaHasilDariJob('${job.id}')" class="flex items-center justify-between gap-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl px-3 py-2 text-xs cursor-pointer"><span class="font-bold text-slate-800 truncate">${job.hasil.nama_siswa} (${job.hasil.jenis})</span><span class="text-[11px] font-bold text-emerald-700 shrink-0">Skor ${job.hasil.totalSkor} • Lihat →</span></div>`;
         } else {
-          return `<div class="flex items-center justify-between bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-xs"><span class="font-bold text-rose-800 truncate">${job.label}: ${job.errorMsg}</span><button onclick="hapusJobLatar('${job.id}')" class="text-[10px] text-rose-600 font-bold">Hapus</button></div>`;
+          const canRetry = Array.isArray(job.jobPhotos) && job.jobPhotos.length > 0;
+          const retryBtn = canRetry
+            ? `<button onclick="ulangiJobLatar('${job.id}')" class="px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold transition shrink-0">Ulangi Scan</button>`
+            : '';
+          return `<div class="flex items-center justify-between gap-2 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-xs"><span class="font-bold text-rose-800 truncate">${job.label}: ${job.errorMsg}</span><div class="flex items-center gap-1.5 shrink-0">${retryBtn}<button onclick="hapusJobLatar('${job.id}')" class="px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold transition">Hapus</button></div></div>`;
         }
       }).join('');
+    }
+
+    function ulangiJobLatar(jobId) {
+      const job = backgroundJobs.find(j => j.id === jobId);
+      if (!job) return;
+      const apiKey = localStorage.getItem('kp_api_key') || '';
+      if (!apiKey) {
+        openApiModal();
+        showToast('Masukkan Gemini API Key terlebih dahulu');
+        return;
+      }
+      if (!Array.isArray(job.jobPhotos) || job.jobPhotos.length === 0) {
+        showToast('Foto lembar jawaban tidak tersedia untuk diulang');
+        return;
+      }
+
+      const { mapel: activeMapel, kelas: activeKelas } = getActiveMapelKelas();
+      const mapel = job.mapel || activeMapel;
+      const kelas = job.kelas || activeKelas;
+      const kkm = job.kkm || getActiveKKM();
+      const siswaKelasPool = getFilteredStudentsByActiveClass();
+
+      if (job.mode === 'PG') {
+        const pgTotal = parseInt(document.getElementById('pgTotalQuestions').value, 10) || 40;
+        const filledKeys = Object.keys(pgAnswerKey).filter(k => Number(k) <= pgTotal && pgAnswerKey[k]).length;
+        if (filledKeys === 0) {
+          showToast('Isi minimal sebagian kunci jawaban PG terlebih dahulu');
+          switchTab('kunci');
+          return;
+        }
+        job.status = 'processing';
+        job.errorMsg = '';
+        persistBackgroundJobs();
+        renderBackgroundQueue();
+        showToast('Mengulangi scan ' + job.label + '...');
+        jalankanJobKoreksiPG(job, {
+          apiKey,
+          mapel,
+          kelas,
+          kkm,
+          namaManual: job.namaManual || '',
+          noPesertaManual: job.noPesertaManual || '',
+          siswaKelasPool,
+          jobPhotos: job.jobPhotos,
+          pgTotal,
+          pgOptions: parseInt(document.getElementById('pgOptionsCount').value, 10) || 4,
+          pgMaxScore: parseFloat(document.getElementById('pgMaxScore').value) || 70,
+          pgKey: { ...pgAnswerKey },
+          bukaHasilOtomatis: false
+        });
+      } else {
+        const soalText = document.getElementById('inputSoal').value.trim();
+        const kunciText = document.getElementById('inputKunci').value.trim();
+        if (!soalText && !kunciText) {
+          showToast('Isi soal atau kunci jawaban uraian terlebih dahulu');
+          switchTab('kunci');
+          return;
+        }
+        job.status = 'processing';
+        job.errorMsg = '';
+        persistBackgroundJobs();
+        renderBackgroundQueue();
+        showToast('Mengulangi scan ' + job.label + '...');
+        jalankanJobKoreksiUraian(job, {
+          apiKey,
+          soalText,
+          kunciText,
+          bobotMax: parseInt(document.getElementById('bobotPerSoal').value, 10) || 10,
+          nomorTerakhirPG: document.getElementById('nomorTerakhirPG').value.trim(),
+          autoMap: document.getElementById('autoMapNomor').checked,
+          mapel,
+          kelas,
+          kkm,
+          namaManual: job.namaManual || '',
+          noPesertaManual: job.noPesertaManual || '',
+          siswaKelasPool,
+          jobPhotos: job.jobPhotos,
+          bukaHasilOtomatis: false
+        });
+      }
     }
 
     function hapusJobLatar(jobId) {
