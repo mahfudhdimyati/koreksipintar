@@ -2383,7 +2383,26 @@ function doPost(e) {
       }
 
       const jobId = 'JOB-' + Date.now() + '-' + Math.random().toString(36).substring(2, 5);
-      const labelJob = (namaManual || ('Lembar #' + (backgroundJobs.length + 1))) + ' [' + currentExamMode + ']';
+      const mapelTag = mapel ? (' • ' + mapel + (kelas ? ' ' + kelas : '')) : (kelas ? (' • ' + kelas) : '');
+      const labelJob = (namaManual || ('Lembar #' + (backgroundJobs.length + 1))) + ' [' + currentExamMode + mapelTag + ']';
+
+      // Snapshot seluruh konfigurasi kunci jawaban saat scan dikirim ke antrean
+      const lockedConfig = currentExamMode === 'PG'
+        ? {
+            pgTotal: parseInt(document.getElementById('pgTotalQuestions').value, 10) || 40,
+            pgOptions: parseInt(document.getElementById('pgOptionsCount').value, 10) || 4,
+            pgMaxScore: parseFloat(document.getElementById('pgMaxScore').value) || 70,
+            pgKey: { ...pgAnswerKey },
+            siswaKelasPool: [...siswaKelasPool]
+          }
+        : {
+            soalText: document.getElementById('inputSoal').value.trim(),
+            kunciText: document.getElementById('inputKunci').value.trim(),
+            bobotMax: parseInt(document.getElementById('bobotPerSoal').value, 10) || 10,
+            nomorTerakhirPG: document.getElementById('nomorTerakhirPG').value.trim(),
+            autoMap: document.getElementById('autoMapNomor').checked,
+            siswaKelasPool: [...siswaKelasPool]
+          };
 
       clearPhotos();
       document.getElementById('scanNamaSiswa').value = '';
@@ -2400,6 +2419,7 @@ function doPost(e) {
         mapel,
         kelas,
         kkm,
+        lockedConfig,
         jobPhotos,
         status: 'processing',
         errorMsg: '',
@@ -2410,7 +2430,7 @@ function doPost(e) {
       renderBackgroundQueue();
 
       if (tetapDiScan) {
-        showToast('Diproses di latar! Scan siswa berikutnya.');
+        showToast('Diproses di latar (' + (mapel || 'Umum') + ')! Scan siswa berikutnya.');
       } else {
         showToast('Memproses koreksi ' + labelJob + '...');
         switchTab('hasil');
@@ -2424,28 +2444,28 @@ function doPost(e) {
           kkm,
           namaManual,
           noPesertaManual,
-          siswaKelasPool,
+          siswaKelasPool: lockedConfig.siswaKelasPool,
           jobPhotos,
-          pgTotal: parseInt(document.getElementById('pgTotalQuestions').value, 10) || 40,
-          pgOptions: parseInt(document.getElementById('pgOptionsCount').value, 10) || 4,
-          pgMaxScore: parseFloat(document.getElementById('pgMaxScore').value) || 70,
-          pgKey: { ...pgAnswerKey },
+          pgTotal: lockedConfig.pgTotal,
+          pgOptions: lockedConfig.pgOptions,
+          pgMaxScore: lockedConfig.pgMaxScore,
+          pgKey: lockedConfig.pgKey,
           bukaHasilOtomatis: !tetapDiScan
         });
       } else {
         jalankanJobKoreksiUraian(job, {
           apiKey,
-          soalText: document.getElementById('inputSoal').value.trim(),
-          kunciText: document.getElementById('inputKunci').value.trim(),
-          bobotMax: parseInt(document.getElementById('bobotPerSoal').value, 10) || 10,
-          nomorTerakhirPG: document.getElementById('nomorTerakhirPG').value.trim(),
-          autoMap: document.getElementById('autoMapNomor').checked,
+          soalText: lockedConfig.soalText,
+          kunciText: lockedConfig.kunciText,
+          bobotMax: lockedConfig.bobotMax,
+          nomorTerakhirPG: lockedConfig.nomorTerakhirPG,
+          autoMap: lockedConfig.autoMap,
           mapel,
           kelas,
           kkm,
           namaManual,
           noPesertaManual,
-          siswaKelasPool,
+          siswaKelasPool: lockedConfig.siswaKelasPool,
           jobPhotos,
           bukaHasilOtomatis: !tetapDiScan
         });
@@ -2557,8 +2577,9 @@ Kembalikan HANYA JSON valid tanpa markdown:
           savedToRekap: false
         };
 
+        const doneMapelTag = cfg.mapel ? (' • ' + cfg.mapel + (cfg.kelas ? ' ' + cfg.kelas : '')) : (cfg.kelas ? (' • ' + cfg.kelas) : '');
         job.status = 'done';
-        job.label = finalNama + ' [PG]';
+        job.label = finalNama + ' [PG' + doneMapelTag + ']';
         job.hasil = hasilObj;
         job.jobPhotos = [];
 
@@ -2676,8 +2697,9 @@ Kembalikan HANYA JSON valid tanpa markdown:
           detail: detailList
         };
 
+        const doneMapelTag = cfg.mapel ? (' • ' + cfg.mapel + (cfg.kelas ? ' ' + cfg.kelas : '')) : (cfg.kelas ? (' • ' + cfg.kelas) : '');
         job.status = 'done';
-        job.label = finalNama + ' [Uraian]';
+        job.label = finalNama + ' [Uraian' + doneMapelTag + ']';
         job.hasil = hasilObj;
         job.jobPhotos = [];
 
@@ -2731,7 +2753,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
         if (job.status === 'processing') {
           return `<div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs"><span class="font-semibold text-slate-700 truncate">${job.label}</span><span class="text-[11px] text-amber-700 shrink-0">Memproses...</span></div>`;
         } else if (job.status === 'done') {
-          return `<div onclick="bukaHasilDariJob('${job.id}')" class="flex items-center justify-between gap-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl px-3 py-2 text-xs cursor-pointer"><span class="font-bold text-slate-800 truncate">${job.hasil.nama_siswa} (${job.hasil.jenis})</span><span class="text-[11px] font-bold text-emerald-700 shrink-0">Skor ${job.hasil.totalSkor} • Lihat →</span></div>`;
+          const badgeMapel = job.hasil.mapel ? (' • ' + job.hasil.mapel) : '';
+          return `<div onclick="bukaHasilDariJob('${job.id}')" class="flex items-center justify-between gap-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl px-3 py-2 text-xs cursor-pointer"><span class="font-bold text-slate-800 truncate">${job.hasil.nama_siswa} (${job.hasil.jenis}${badgeMapel})</span><span class="text-[11px] font-bold text-emerald-700 shrink-0">Skor ${job.hasil.totalSkor} • Lihat →</span></div>`;
         } else {
           const canRetry = Array.isArray(job.jobPhotos) && job.jobPhotos.length > 0;
           const retryBtn = canRetry
@@ -2757,16 +2780,20 @@ Kembalikan HANYA JSON valid tanpa markdown:
       }
 
       const { mapel: activeMapel, kelas: activeKelas } = getActiveMapelKelas();
-      const mapel = job.mapel || activeMapel;
-      const kelas = job.kelas || activeKelas;
+      const mapel = job.mapel !== undefined ? job.mapel : activeMapel;
+      const kelas = job.kelas !== undefined ? job.kelas : activeKelas;
       const kkm = job.kkm || getActiveKKM();
-      const siswaKelasPool = getFilteredStudentsByActiveClass();
+      const lc = job.lockedConfig || {};
+      const siswaKelasPool = lc.siswaKelasPool || (kelas
+        ? masterSiswaList.filter(m => normalizeKelas(m.kelas) === normalizeKelas(kelas))
+        : masterSiswaList);
 
       if (job.mode === 'PG') {
-        const pgTotal = parseInt(document.getElementById('pgTotalQuestions').value, 10) || 40;
-        const filledKeys = Object.keys(pgAnswerKey).filter(k => Number(k) <= pgTotal && pgAnswerKey[k]).length;
+        const pgTotal = lc.pgTotal || parseInt(document.getElementById('pgTotalQuestions').value, 10) || 40;
+        const pgKeyToUse = lc.pgKey || { ...pgAnswerKey };
+        const filledKeys = Object.keys(pgKeyToUse).filter(k => Number(k) <= pgTotal && pgKeyToUse[k]).length;
         if (filledKeys === 0) {
-          showToast('Isi minimal sebagian kunci jawaban PG terlebih dahulu');
+          showToast('Kunci jawaban PG untuk antrean ini kosong');
           switchTab('kunci');
           return;
         }
@@ -2785,16 +2812,16 @@ Kembalikan HANYA JSON valid tanpa markdown:
           siswaKelasPool,
           jobPhotos: job.jobPhotos,
           pgTotal,
-          pgOptions: parseInt(document.getElementById('pgOptionsCount').value, 10) || 4,
-          pgMaxScore: parseFloat(document.getElementById('pgMaxScore').value) || 70,
-          pgKey: { ...pgAnswerKey },
+          pgOptions: lc.pgOptions || parseInt(document.getElementById('pgOptionsCount').value, 10) || 4,
+          pgMaxScore: lc.pgMaxScore || parseFloat(document.getElementById('pgMaxScore').value) || 70,
+          pgKey: pgKeyToUse,
           bukaHasilOtomatis: false
         });
       } else {
-        const soalText = document.getElementById('inputSoal').value.trim();
-        const kunciText = document.getElementById('inputKunci').value.trim();
+        const soalText = lc.soalText !== undefined ? lc.soalText : document.getElementById('inputSoal').value.trim();
+        const kunciText = lc.kunciText !== undefined ? lc.kunciText : document.getElementById('inputKunci').value.trim();
         if (!soalText && !kunciText) {
-          showToast('Isi soal atau kunci jawaban uraian terlebih dahulu');
+          showToast('Soal atau kunci jawaban uraian untuk antrean ini kosong');
           switchTab('kunci');
           return;
         }
@@ -2807,9 +2834,9 @@ Kembalikan HANYA JSON valid tanpa markdown:
           apiKey,
           soalText,
           kunciText,
-          bobotMax: parseInt(document.getElementById('bobotPerSoal').value, 10) || 10,
-          nomorTerakhirPG: document.getElementById('nomorTerakhirPG').value.trim(),
-          autoMap: document.getElementById('autoMapNomor').checked,
+          bobotMax: lc.bobotMax || parseInt(document.getElementById('bobotPerSoal').value, 10) || 10,
+          nomorTerakhirPG: lc.nomorTerakhirPG !== undefined ? lc.nomorTerakhirPG : document.getElementById('nomorTerakhirPG').value.trim(),
+          autoMap: lc.autoMap !== undefined ? lc.autoMap : document.getElementById('autoMapNomor').checked,
           mapel,
           kelas,
           kkm,
@@ -2869,7 +2896,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
       document.getElementById('hasilBatchPills').innerHTML = completedBatch.map((item, idx) => {
         const isActive = idx === activeBatchIndex;
         const style = isActive ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-100 text-slate-700 border-slate-200';
-        return `<button onclick="pilihBatchHasil(${idx})" class="px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition ${style}">${item.nama_siswa} [${item.jenis}: ${item.totalSkor}]${item.savedToRekap ? ' ✓' : ''}</button>`;
+        const pillMapel = item.mapel ? (' • ' + item.mapel) : '';
+        return `<button onclick="pilihBatchHasil(${idx})" class="px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition ${style}">${item.nama_siswa} [${item.jenis}${pillMapel}: ${item.totalSkor}]${item.savedToRekap ? ' ✓' : ''}</button>`;
       }).join('');
     }
 
@@ -2904,7 +2932,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
 
       if (isPG) {
         document.getElementById('hasilTotalPoin').textContent = `Benar: ${currentHasil.benarPg} • Salah: ${currentHasil.salahPg} • Kosong: ${currentHasil.kosongPg} (Maks ${currentHasil.pgMaxScore})`;
-        const optLetters = parseInt(document.getElementById('pgOptionsCount').value, 10) === 5 ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+        const hasE = currentHasil.detailPg.some(d => d.kunci === 'E' || d.jawaban === 'E');
+      const optLetters = (hasE || parseInt(document.getElementById('pgOptionsCount').value, 10) === 5) ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
         listEl.innerHTML = `
           <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2">
             <p class="text-xs font-bold text-slate-700">Rincian Jawaban LJK PG (Ketuk huruf jika ingin koreksi manual):</p>
@@ -3011,7 +3040,7 @@ Kembalikan HANYA JSON valid tanpa markdown:
       const kelas = (hasilObj.kelas || '').trim();
       const mapel = (hasilObj.mapel || '').trim();
       const noPeserta = (hasilObj.noPeserta || '').trim();
-      const kkm = Number(hasilObj.kkm || getActiveKKM() || 75);
+      const kkm = Number(hasilObj.kkm || 75);
       const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
       const existingIdx = rekapData.findIndex(r =>
