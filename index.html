@@ -155,20 +155,35 @@
           <input id="inputImportPaketBackup" type="file" accept=".json,application/json" onchange="importPaketBackup(event)" class="hidden" />
         </div>
 
-        <!-- Input Nama Mapel, Kelas & KKM Aktif -->
-        <div class="grid grid-cols-12 gap-2 pt-1 border-t border-slate-100">
-          <div class="col-span-5">
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Mata Pelajaran</label>
-            <input id="inputMapel" type="text" placeholder="Misal: PAI / IPA" oninput="updateActiveMapelKelasBadges()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <!-- Input Nama Mapel, Kelas, KKM, Tahun Ajaran & Semester Aktif -->
+        <div class="space-y-2 pt-1 border-t border-slate-100">
+          <div class="grid grid-cols-12 gap-2">
+            <div class="col-span-5">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Mata Pelajaran</label>
+              <input id="inputMapel" type="text" placeholder="Misal: PAI / IPA" oninput="updateActiveMapelKelasBadges()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div class="col-span-4">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kelas</label>
+              <input id="inputKelas" type="text" list="listKelasTersedia" placeholder="Misal: VII / IX B" oninput="onKelasInputChange()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <datalist id="listKelasTersedia"></datalist>
+            </div>
+            <div class="col-span-3">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">KKM</label>
+              <input id="inputKKM" type="number" value="75" min="1" max="100" oninput="simpanKKM()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold text-center text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
           </div>
-          <div class="col-span-4">
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Kelas</label>
-            <input id="inputKelas" type="text" list="listKelasTersedia" placeholder="Misal: VII / IX B" oninput="onKelasInputChange()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <datalist id="listKelasTersedia"></datalist>
-          </div>
-          <div class="col-span-3">
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">KKM</label>
-            <input id="inputKKM" type="number" value="75" min="1" max="100" oninput="simpanKKM()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold text-center text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="grid grid-cols-12 gap-2">
+            <div class="col-span-7">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Tahun Ajaran</label>
+              <input id="inputTahunAjaran" type="text" value="2026/2027" placeholder="Misal: 2026/2027" oninput="simpanTahunSemester()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div class="col-span-5">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Semester</label>
+              <select id="inputSemester" onchange="simpanTahunSemester()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="Ganjil">Ganjil</option>
+                <option value="Genap">Genap</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -486,11 +501,25 @@
           <button onclick="bukaEditProfil()" class="text-[11px] text-blue-600 font-semibold hover:underline shrink-0">Ubah</button>
         </div>
 
-        <!-- Filter Tampilan Rekap Berdasarkan Kelas & Mapel -->
+        <!-- Filter Tampilan Rekap Berdasarkan Tahun Ajaran, Semester, Kelas & Mapel -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold text-slate-700">Filter Kelas &amp; Mapel</span>
+            <span class="text-[11px] font-bold text-slate-700">Filter Periode, Kelas &amp; Mapel</span>
             <button type="button" onclick="sinkronFilterRekapKeAktif()" class="text-[11px] text-blue-600 font-semibold hover:underline">Ikuti Aktif</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <select id="rekapFilterTA" onchange="onRekapFilterChange()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="__ALL__">Semua Th. Ajaran</option>
+              </select>
+            </div>
+            <div>
+              <select id="rekapFilterSem" onchange="onRekapFilterChange()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="__ALL__">Semua Semester</option>
+                <option value="ganjil">Semester Ganjil</option>
+                <option value="genap">Semester Genap</option>
+              </select>
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -1359,6 +1388,8 @@ function doPost(e) {
       document.getElementById('inputMapel').value = localStorage.getItem('kp_mapel') || '';
       document.getElementById('inputKelas').value = localStorage.getItem('kp_kelas') || '';
       document.getElementById('inputKKM').value = localStorage.getItem('kp_kkm') || '75';
+      document.getElementById('inputTahunAjaran').value = localStorage.getItem('kp_tahun_ajaran') || '2026/2027';
+      document.getElementById('inputSemester').value = localStorage.getItem('kp_semester') || 'Ganjil';
       document.getElementById('bobotPerSoal').value = localStorage.getItem('kp_bobot') || '10';
       document.getElementById('nomorTerakhirPG').value = localStorage.getItem('kp_pg_last') || '';
       document.getElementById('inputSoal').value = localStorage.getItem('kp_soal') || '';
@@ -1474,11 +1505,13 @@ function doPost(e) {
       }
     }
 
-    // --- PAKET MAPEL, KELAS & KKM ---
+    // --- PAKET MAPEL, KELAS, KKM, TAHUN AJARAN & SEMESTER ---
     function getActiveMapelKelas() {
       const mapel = document.getElementById('inputMapel').value.trim();
       const kelas = document.getElementById('inputKelas').value.trim();
-      return { mapel, kelas };
+      const tahunAjaran = (document.getElementById('inputTahunAjaran')?.value || '2026/2027').trim();
+      const semester = (document.getElementById('inputSemester')?.value || 'Ganjil').trim();
+      return { mapel, kelas, tahunAjaran, semester };
     }
 
     function getActiveKKM() {
@@ -1489,11 +1522,20 @@ function doPost(e) {
       localStorage.setItem('kp_kkm', String(getActiveKKM()));
     }
 
-    function formatLabelMapelKelas(mapel, kelas) {
-      if (mapel && kelas) return mapel + ' • Kelas ' + kelas;
-      if (mapel) return mapel;
-      if (kelas) return 'Kelas ' + kelas;
-      return 'Umum • Semua Kelas';
+    function simpanTahunSemester() {
+      const { tahunAjaran, semester } = getActiveMapelKelas();
+      localStorage.setItem('kp_tahun_ajaran', tahunAjaran);
+      localStorage.setItem('kp_semester', semester);
+      updateActiveMapelKelasBadges();
+    }
+
+    function formatLabelMapelKelas(mapel, kelas, ta, sem) {
+      let base = 'Umum • Semua Kelas';
+      if (mapel && kelas) base = mapel + ' • Kelas ' + kelas;
+      else if (mapel) base = mapel;
+      else if (kelas) base = 'Kelas ' + kelas;
+      const periode = [sem, ta].filter(Boolean).join(' ');
+      return periode ? (base + ' (' + periode + ')') : base;
     }
 
     function normalizeKelas(k) {
@@ -1506,8 +1548,8 @@ function doPost(e) {
     }
 
     function updateActiveMapelKelasBadges() {
-      const { mapel, kelas } = getActiveMapelKelas();
-      const label = formatLabelMapelKelas(mapel, kelas);
+      const { mapel, kelas, tahunAjaran, semester } = getActiveMapelKelas();
+      const label = formatLabelMapelKelas(mapel, kelas, tahunAjaran, semester);
 
       document.getElementById('scanActiveMapelKelas').textContent = label;
       const scanModeTag = document.getElementById('scanModeTag');
@@ -1554,8 +1596,7 @@ function doPost(e) {
     }
 
     function simpanSebagaiPaketBaru() {
-      const mapel = document.getElementById('inputMapel').value.trim();
-      const kelas = document.getElementById('inputKelas').value.trim();
+      const { mapel, kelas, tahunAjaran, semester } = getActiveMapelKelas();
       if (!mapel && !kelas) {
         showToast('Isi nama Mata Pelajaran atau Kelas terlebih dahulu');
         document.getElementById('inputMapel').focus();
@@ -1565,6 +1606,8 @@ function doPost(e) {
       const presetData = {
         mapel,
         kelas,
+        tahunAjaran,
+        semester,
         kkm: getActiveKKM(),
         bobot: document.getElementById('bobotPerSoal').value || '10',
         pgLast: document.getElementById('nomorTerakhirPG').value || '',
@@ -1580,7 +1623,9 @@ function doPost(e) {
 
       const existingIdx = savedPresets.findIndex(p =>
         p.mapel.toLowerCase() === mapel.toLowerCase() &&
-        normalizeKelas(p.kelas) === normalizeKelas(kelas)
+        normalizeKelas(p.kelas) === normalizeKelas(kelas) &&
+        String(p.tahunAjaran || '2026/2027').toLowerCase() === tahunAjaran.toLowerCase() &&
+        String(p.semester || 'Ganjil').toLowerCase() === semester.toLowerCase()
       );
 
       let presetId;
@@ -1612,6 +1657,9 @@ function doPost(e) {
       document.getElementById('inputMapel').value = preset.mapel || '';
       document.getElementById('inputKelas').value = preset.kelas || '';
       document.getElementById('inputKKM').value = preset.kkm || '75';
+      if (preset.tahunAjaran) document.getElementById('inputTahunAjaran').value = preset.tahunAjaran;
+      if (preset.semester) document.getElementById('inputSemester').value = preset.semester;
+      simpanTahunSemester();
       document.getElementById('bobotPerSoal').value = preset.bobot || '10';
       document.getElementById('nomorTerakhirPG').value = preset.pgLast || '';
       document.getElementById('autoMapNomor').checked = preset.autoMap !== false;
@@ -2357,7 +2405,7 @@ function doPost(e) {
         return;
       }
 
-      const { mapel, kelas } = getActiveMapelKelas();
+      const { mapel, kelas, tahunAjaran, semester } = getActiveMapelKelas();
       const kkm = getActiveKKM();
       const namaManual = document.getElementById('scanNamaSiswa').value.trim();
       const noPesertaManual = document.getElementById('scanNomorPeserta').value.trim();
@@ -2418,6 +2466,8 @@ function doPost(e) {
         noPesertaManual,
         mapel,
         kelas,
+        tahunAjaran,
+        semester,
         kkm,
         lockedConfig,
         jobPhotos,
@@ -2441,6 +2491,8 @@ function doPost(e) {
           apiKey,
           mapel,
           kelas,
+          tahunAjaran,
+          semester,
           kkm,
           namaManual,
           noPesertaManual,
@@ -2462,6 +2514,8 @@ function doPost(e) {
           autoMap: lockedConfig.autoMap,
           mapel,
           kelas,
+          tahunAjaran,
+          semester,
           kkm,
           namaManual,
           noPesertaManual,
@@ -2563,6 +2617,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
           noPeserta: finalNoPeserta,
           mapel: cfg.mapel || '',
           kelas: cfg.kelas || '',
+          tahunAjaran: cfg.tahunAjaran || '2026/2027',
+          semester: cfg.semester || 'Ganjil',
           kkm: cfg.kkm || 75,
           usedModel,
           pgTotal: cfg.pgTotal,
@@ -2689,6 +2745,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
           noPeserta: finalNoPeserta,
           mapel: cfg.mapel || '',
           kelas: cfg.kelas || '',
+          tahunAjaran: cfg.tahunAjaran || '2026/2027',
+          semester: cfg.semester || 'Ganjil',
           kkm: cfg.kkm || 75,
           usedModel,
           totalSkor,
@@ -2779,9 +2837,11 @@ Kembalikan HANYA JSON valid tanpa markdown:
         return;
       }
 
-      const { mapel: activeMapel, kelas: activeKelas } = getActiveMapelKelas();
+      const { mapel: activeMapel, kelas: activeKelas, tahunAjaran: activeTA, semester: activeSem } = getActiveMapelKelas();
       const mapel = job.mapel !== undefined ? job.mapel : activeMapel;
       const kelas = job.kelas !== undefined ? job.kelas : activeKelas;
+      const tahunAjaran = job.tahunAjaran || activeTA;
+      const semester = job.semester || activeSem;
       const kkm = job.kkm || getActiveKKM();
       const lc = job.lockedConfig || {};
       const siswaKelasPool = lc.siswaKelasPool || (kelas
@@ -2806,6 +2866,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
           apiKey,
           mapel,
           kelas,
+          tahunAjaran,
+          semester,
           kkm,
           namaManual: job.namaManual || '',
           noPesertaManual: job.noPesertaManual || '',
@@ -2839,6 +2901,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
           autoMap: lc.autoMap !== undefined ? lc.autoMap : document.getElementById('autoMapNomor').checked,
           mapel,
           kelas,
+          tahunAjaran,
+          semester,
           kkm,
           namaManual: job.namaManual || '',
           noPesertaManual: job.noPesertaManual || '',
@@ -2922,7 +2986,7 @@ Kembalikan HANYA JSON valid tanpa markdown:
         : 'text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded';
 
       document.getElementById('hasilNamaSiswa').value = currentHasil.nama_siswa;
-      document.getElementById('hasilMapelKelasBadge').textContent = formatLabelMapelKelas(currentHasil.mapel, currentHasil.kelas);
+      document.getElementById('hasilMapelKelasBadge').textContent = formatLabelMapelKelas(currentHasil.mapel, currentHasil.kelas, currentHasil.tahunAjaran, currentHasil.semester);
       document.getElementById('hasilNoPesertaText').textContent = currentHasil.noPeserta ? ('No. Peserta: ' + currentHasil.noPeserta) : '';
       document.getElementById('hasilSkorLabel').textContent = isPG ? 'Skor PG' : 'Skor Uraian';
       document.getElementById('hasilNilaiAkhir').textContent = currentHasil.totalSkor;
@@ -3036,9 +3100,12 @@ Kembalikan HANYA JSON valid tanpa markdown:
 
     // --- PENGGABUNGAN OTOMATIS (UPSERT) PG + URAIAN DI REKAP ---
     function upsertHasilToRekap(hasilObj) {
+      const { tahunAjaran: defTA, semester: defSem } = getActiveMapelKelas();
       const nama = (hasilObj.nama_siswa || 'Siswa').trim();
       const kelas = (hasilObj.kelas || '').trim();
       const mapel = (hasilObj.mapel || '').trim();
+      const tahunAjaran = (hasilObj.tahunAjaran || defTA || '2026/2027').trim();
+      const semester = (hasilObj.semester || defSem || 'Ganjil').trim();
       const noPeserta = (hasilObj.noPeserta || '').trim();
       const kkm = Number(hasilObj.kkm || 75);
       const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -3046,7 +3113,9 @@ Kembalikan HANYA JSON valid tanpa markdown:
       const existingIdx = rekapData.findIndex(r =>
         r.nama.toLowerCase().trim() === nama.toLowerCase() &&
         normalizeKelas(r.kelas) === normalizeKelas(kelas) &&
-        String(r.mapel || '').toLowerCase().trim() === mapel.toLowerCase()
+        String(r.mapel || '').toLowerCase().trim() === mapel.toLowerCase() &&
+        String(r.tahunAjaran || tahunAjaran).toLowerCase().trim() === tahunAjaran.toLowerCase() &&
+        String(r.semester || semester).toLowerCase().trim() === semester.toLowerCase()
       );
 
       let entry;
@@ -3058,6 +3127,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
           noPeserta,
           mapel,
           kelas,
+          tahunAjaran,
+          semester,
           jmlSoalPg: 0,
           benarPg: 0,
           salahPg: 0,
@@ -3075,6 +3146,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
       }
 
       if (noPeserta) entry.noPeserta = noPeserta;
+      entry.tahunAjaran = tahunAjaran;
+      entry.semester = semester;
       entry.kkm = kkm;
       entry.waktu = nowTime;
       entry.syncedSheet = false;
@@ -3154,12 +3227,27 @@ Kembalikan HANYA JSON valid tanpa markdown:
     }
 
     function populateRekapFilterOptions(autoSync = false) {
+      const selTA = document.getElementById('rekapFilterTA');
+      const selSem = document.getElementById('rekapFilterSem');
       const selKelas = document.getElementById('rekapFilterKelas');
       const selMapel = document.getElementById('rekapFilterMapel');
       if (!selKelas || !selMapel) return;
 
+      const prevTA = selTA ? (selTA.value || '__ALL__') : '__ALL__';
+      const prevSem = selSem ? (selSem.value || '__ALL__') : '__ALL__';
       const prevKelas = selKelas.value || '__ALL__';
       const prevMapel = selMapel.value || '__ALL__';
+
+      const { mapel: aktifMapel, kelas: aktifKelas, tahunAjaran: aktifTA, semester: aktifSem } = getActiveMapelKelas();
+
+      const taMap = new Map();
+      const addTA = (raw) => {
+        const clean = String(raw || '').trim();
+        if (clean && !taMap.has(clean.toLowerCase())) taMap.set(clean.toLowerCase(), clean);
+      };
+      rekapData.forEach(r => addTA(r.tahunAjaran));
+      savedPresets.forEach(p => addTA(p.tahunAjaran));
+      addTA(aktifTA);
 
       const kelasMap = new Map();
       const addKelas = (raw) => {
@@ -3169,7 +3257,6 @@ Kembalikan HANYA JSON valid tanpa markdown:
       rekapData.forEach(r => addKelas(r.kelas));
       masterSiswaList.forEach(m => addKelas(m.kelas));
       savedPresets.forEach(p => addKelas(p.kelas));
-      const { mapel: aktifMapel, kelas: aktifKelas } = getActiveMapelKelas();
       addKelas(aktifKelas);
 
       const mapelMap = new Map();
@@ -3181,6 +3268,10 @@ Kembalikan HANYA JSON valid tanpa markdown:
       savedPresets.forEach(p => addMapel(p.mapel));
       addMapel(aktifMapel);
 
+      if (selTA) {
+        selTA.innerHTML = '<option value="__ALL__">Semua Th. Ajaran</option>' +
+          Array.from(taMap.entries()).sort((a, b) => b[1].localeCompare(a[1], 'id')).map(([key, label]) => `<option value="${key}">TA ${label}</option>`).join('');
+      }
       selKelas.innerHTML = '<option value="__ALL__">Semua Kelas</option>' +
         Array.from(kelasMap.entries()).sort((a, b) => a[1].localeCompare(b[1], 'id')).map(([norm, label]) => `<option value="${norm}">Kelas ${label}</option>`).join('');
       selMapel.innerHTML = '<option value="__ALL__">Semua Mapel</option>' +
@@ -3188,9 +3279,13 @@ Kembalikan HANYA JSON valid tanpa markdown:
 
       if (autoSync && !window._rekapFilterInit) {
         window._rekapFilterInit = true;
+        if (selTA && aktifTA && taMap.has(aktifTA.toLowerCase())) selTA.value = aktifTA.toLowerCase();
+        if (selSem && aktifSem) selSem.value = aktifSem.toLowerCase();
         if (aktifKelas && kelasMap.has(normalizeKelas(aktifKelas))) selKelas.value = normalizeKelas(aktifKelas);
         if (aktifMapel && mapelMap.has(aktifMapel.toLowerCase())) selMapel.value = aktifMapel.toLowerCase();
       } else {
+        if (selTA) selTA.value = (prevTA === '__ALL__' || taMap.has(prevTA)) ? prevTA : '__ALL__';
+        if (selSem) selSem.value = prevSem;
         selKelas.value = (prevKelas === '__ALL__' || kelasMap.has(prevKelas)) ? prevKelas : '__ALL__';
         selMapel.value = (prevMapel === '__ALL__' || mapelMap.has(prevMapel)) ? prevMapel : '__ALL__';
       }
@@ -3198,7 +3293,11 @@ Kembalikan HANYA JSON valid tanpa markdown:
 
     function sinkronFilterRekapKeAktif() {
       populateRekapFilterOptions(false);
-      const { mapel: aktifMapel, kelas: aktifKelas } = getActiveMapelKelas();
+      const { mapel: aktifMapel, kelas: aktifKelas, tahunAjaran: aktifTA, semester: aktifSem } = getActiveMapelKelas();
+      const selTA = document.getElementById('rekapFilterTA');
+      const selSem = document.getElementById('rekapFilterSem');
+      if (selTA) selTA.value = aktifTA ? aktifTA.toLowerCase() : '__ALL__';
+      if (selSem) selSem.value = aktifSem ? aktifSem.toLowerCase() : '__ALL__';
       document.getElementById('rekapFilterKelas').value = aktifKelas ? normalizeKelas(aktifKelas) : '__ALL__';
       document.getElementById('rekapFilterMapel').value = aktifMapel ? aktifMapel.toLowerCase() : '__ALL__';
       renderRekapList();
@@ -3216,25 +3315,33 @@ Kembalikan HANYA JSON valid tanpa markdown:
     }
 
     function getSelectedRekapFilters() {
+      const selTA = document.getElementById('rekapFilterTA');
+      const selSem = document.getElementById('rekapFilterSem');
       const selKelas = document.getElementById('rekapFilterKelas');
       const selMapel = document.getElementById('rekapFilterMapel');
+      const taKey = selTA ? selTA.value : '__ALL__';
+      const semKey = selSem ? selSem.value : '__ALL__';
       const kelasNorm = selKelas ? selKelas.value : '__ALL__';
       const mapelKey = selMapel ? selMapel.value : '__ALL__';
+      const taLabel = (selTA && taKey !== '__ALL__') ? selTA.options[selTA.selectedIndex].text.replace(/^TA\s+/i, '') : '';
+      const semLabel = (selSem && semKey !== '__ALL__') ? selSem.options[selSem.selectedIndex].text.replace(/^Semester\s+/i, '') : '';
       const kelasLabel = (selKelas && kelasNorm !== '__ALL__') ? selKelas.options[selKelas.selectedIndex].text.replace(/^Kelas\s+/i, '') : '';
       const mapelLabel = (selMapel && mapelKey !== '__ALL__') ? selMapel.options[selMapel.selectedIndex].text : '';
-      return { kelasNorm, mapelKey, kelasLabel, mapelLabel };
+      return { taKey, semKey, kelasNorm, mapelKey, taLabel, semLabel, kelasLabel, mapelLabel };
     }
 
     function getFilteredRekapData() {
-      const { kelasNorm, mapelKey } = getSelectedRekapFilters();
+      const { taKey, semKey, kelasNorm, mapelKey } = getSelectedRekapFilters();
       const sortMode = document.getElementById('rekapSortOrder').value || 'nama_asc';
 
       const filtered = rekapData
         .map((r, originalIdx) => ({ ...r, originalIdx }))
         .filter(r => {
+          const matchTA = taKey === '__ALL__' || !r.tahunAjaran || r.tahunAjaran.trim().toLowerCase() === taKey;
+          const matchSem = semKey === '__ALL__' || !r.semester || r.semester.trim().toLowerCase() === semKey;
           const matchKelas = kelasNorm === '__ALL__' || normalizeKelas(r.kelas) === kelasNorm;
           const matchMapel = mapelKey === '__ALL__' || (r.mapel || '').trim().toLowerCase() === mapelKey;
-          return matchKelas && matchMapel;
+          return matchTA && matchSem && matchKelas && matchMapel;
         });
 
       filtered.sort((a, b) => {
@@ -3274,7 +3381,7 @@ Kembalikan HANYA JSON valid tanpa markdown:
                   ${statusBadge}
                 </div>
                 <p class="text-[11px] text-slate-500 mt-0.5">
-                  PG: <strong class="text-indigo-700">${r.skorPg || 0}</strong> • Uraian: <strong class="text-emerald-700">${r.skorUraian || 0}</strong>${r.kelas ? ' • ' + r.kelas : ''}${r.syncedSheet ? ' • <span class="text-emerald-600 font-bold">Sheet ✓</span>' : ''}
+                  PG: <strong class="text-indigo-700">${r.skorPg || 0}</strong> • Uraian: <strong class="text-emerald-700">${r.skorUraian || 0}</strong>${r.kelas ? ' • ' + r.kelas : ''}${r.semester ? ' • ' + r.semester : ''}${r.tahunAjaran ? ' ' + r.tahunAjaran : ''}${r.syncedSheet ? ' • <span class="text-emerald-600 font-bold">Sheet ✓</span>' : ''}
                 </p>
               </div>
               <div class="flex items-center gap-2.5 shrink-0">
@@ -3472,10 +3579,11 @@ Kembalikan HANYA JSON valid tanpa markdown:
         showToast('Setel URL Web App Google Sheets Anda terlebih dahulu');
         return;
       }
-      const { kelasLabel, mapelLabel } = getSelectedRekapFilters();
+      const { taLabel, semLabel, kelasLabel, mapelLabel } = getSelectedRekapFilters();
+      const { tahunAjaran: aktifTA, semester: aktifSem } = getActiveMapelKelas();
       if (!silent) showToast('Menarik nilai gabungan PG + Uraian dari Google Sheets...');
       try {
-        const url = baseUrl + '?action=get_recap&kelas=' + encodeURIComponent(kelasLabel) + '&mapel=' + encodeURIComponent(mapelLabel) + '&t=' + Date.now();
+        const url = baseUrl + '?action=get_recap&kelas=' + encodeURIComponent(kelasLabel) + '&mapel=' + encodeURIComponent(mapelLabel) + '&tahun_ajaran=' + encodeURIComponent(taLabel) + '&semester=' + encodeURIComponent(semLabel) + '&t=' + Date.now();
         const res = await fetch(url);
         const json = await res.json();
         const rows = json.data || [];
@@ -3484,10 +3592,14 @@ Kembalikan HANYA JSON valid tanpa markdown:
           return;
         }
         rows.forEach(s => {
+          const sTA = (s.tahunAjaran || taLabel || aktifTA || '2026/2027').trim();
+          const sSem = (s.semester || semLabel || aktifSem || 'Ganjil').trim();
           const idx = rekapData.findIndex(r =>
             r.nama.toLowerCase() === s.nama.toLowerCase() &&
             normalizeKelas(r.kelas) === normalizeKelas(s.kelas) &&
-            String(r.mapel || '').toLowerCase() === String(s.mapel || '').toLowerCase()
+            String(r.mapel || '').toLowerCase() === String(s.mapel || '').toLowerCase() &&
+            String(r.tahunAjaran || sTA).toLowerCase() === sTA.toLowerCase() &&
+            String(r.semester || sSem).toLowerCase() === sSem.toLowerCase()
           );
           const localRow = idx >= 0 ? rekapData[idx] : null;
           const jmlSoalPg = Math.max(Number(s.jmlSoalPg) || 0, localRow ? (Number(localRow.jmlSoalPg) || 0) : 0);
@@ -3503,6 +3615,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
             noPeserta: s.noPeserta || (localRow ? localRow.noPeserta : '') || '',
             mapel: s.mapel || '',
             kelas: s.kelas || '',
+            tahunAjaran: sTA,
+            semester: sSem,
             jmlSoalPg,
             benarPg,
             salahPg,
@@ -3545,7 +3659,10 @@ Kembalikan HANYA JSON valid tanpa markdown:
 
       const btn = document.getElementById('btnKirimSheet');
       const statusEl = document.getElementById('sheetSyncStatusText');
-      const { kelasLabel, mapelLabel } = getSelectedRekapFilters();
+      const { taLabel, semLabel, kelasLabel, mapelLabel } = getSelectedRekapFilters();
+      const { tahunAjaran: aktifTA, semester: aktifSem } = getActiveMapelKelas();
+      const globalTA = taLabel || aktifTA || '2026/2027';
+      const globalSem = semLabel || aktifSem || 'Ganjil';
       const kkm = getActiveKKM();
       const namaGuru = localStorage.getItem('kp_nama_guru') || '';
       const madrasah = localStorage.getItem('kp_nama_madrasah') || '';
@@ -3562,6 +3679,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
           nomor_peserta: r.noPeserta || '-',
           kelas: r.kelas || kelasLabel || '-',
           mapel: r.mapel || mapelLabel || '-',
+          tahun_ajaran: r.tahunAjaran || globalTA,
+          semester: r.semester || globalSem,
           kkm: r.kkm || kkm,
           total_soal: r.jmlSoalPg || 0,
           benar: r.benarPg || 0,
@@ -3582,6 +3701,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
               madrasah: madrasah,
               kelas: kelasLabel,
               mapel: mapelLabel,
+              tahun_ajaran: globalTA,
+              semester: globalSem,
               kkm: kkm,
               rows: pgRows
             })
@@ -3594,6 +3715,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
           nomor_peserta: r.noPeserta || '-',
           kelas: r.kelas || kelasLabel || '-',
           mata_pelajaran: r.mapel || mapelLabel || '-',
+          tahun_ajaran: r.tahunAjaran || globalTA,
+          semester: r.semester || globalSem,
           kkm: r.kkm || kkm,
           skor_perolehan: r.skorUraian || 0,
           skor_maksimal: r.maksUraian || 0,
@@ -3611,6 +3734,8 @@ Kembalikan HANYA JSON valid tanpa markdown:
               madrasah: madrasah,
               kelas: kelasLabel,
               mata_pelajaran: mapelLabel,
+              tahun_ajaran: globalTA,
+              semester: globalSem,
               kkm: kkm,
               rows: uraianRows
             })
@@ -3637,13 +3762,14 @@ Kembalikan HANYA JSON valid tanpa markdown:
     function exportCSV() {
       const filtered = getFilteredRekapData();
       if (!filtered.length) return;
-      const { kelasLabel, mapelLabel } = getSelectedRekapFilters();
+      const { taLabel, semLabel, kelasLabel, mapelLabel } = getSelectedRekapFilters();
+      const { tahunAjaran: aktifTA, semester: aktifSem } = getActiveMapelKelas();
       const kkm = getActiveKKM();
-      let csv = 'No,Nama Siswa,Nomor Peserta,Kelas,Mapel,Skor PG,Skor Uraian,Nilai Akhir,KKM,Status\n';
+      let csv = 'No,Nama Siswa,Nomor Peserta,Kelas,Mapel,Tahun Ajaran,Semester,Skor PG,Skor Uraian,Nilai Akhir,KKM,Status\n';
       filtered.forEach((r, i) => {
         const na = Number(r.nilaiAkhir) || 0;
         const status = na >= (r.kkm || kkm) ? 'TUNTAS' : 'REMEDIAL';
-        csv += `${i + 1},"${r.nama}","${r.noPeserta || ''}","${r.kelas || kelasLabel}","${r.mapel || mapelLabel}",${r.skorPg || 0},${r.skorUraian || 0},${na},${r.kkm || kkm},${status}\n`;
+        csv += `${i + 1},"${r.nama}","${r.noPeserta || ''}","${r.kelas || kelasLabel}","${r.mapel || mapelLabel}","${r.tahunAjaran || taLabel || aktifTA}","${r.semester || semLabel || aktifSem}",${r.skorPg || 0},${r.skorUraian || 0},${na},${r.kkm || kkm},${status}\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -3657,9 +3783,10 @@ Kembalikan HANYA JSON valid tanpa markdown:
     function bagikanWhatsApp() {
       const filtered = getFilteredRekapData();
       if (!filtered.length) return;
-      const { kelasLabel, mapelLabel } = getSelectedRekapFilters();
+      const { taLabel, semLabel, kelasLabel, mapelLabel } = getSelectedRekapFilters();
+      const { tahunAjaran: aktifTA, semester: aktifSem } = getActiveMapelKelas();
       const kkm = getActiveKKM();
-      let teks = `*REKAP NILAI GABUNGAN (PG + URAIAN)*\nMapel/Kelas: *${formatLabelMapelKelas(mapelLabel, kelasLabel)}*\nKKM: ${kkm}\n\n`;
+      let teks = `*REKAP NILAI GABUNGAN (PG + URAIAN)*\nMapel/Kelas: *${formatLabelMapelKelas(mapelLabel, kelasLabel, taLabel || aktifTA, semLabel || aktifSem)}*\nKKM: ${kkm}\n\n`;
       filtered.forEach((r, i) => {
         const na = Number(r.nilaiAkhir) || 0;
         const st = na >= (r.kkm || kkm) ? 'TUNTAS' : 'REMEDIAL';
