@@ -987,8 +987,23 @@ function doPost(e) {
         const totalKoreksi = parseInt(localStorage.getItem('kp_stat_koreksi') || '0', 10);
         const totalSimpan = parseInt(localStorage.getItem('kp_stat_simpan') || '0', 10);
 
+        let firstUse = localStorage.getItem('kp_first_use');
+        if (!firstUse) {
+          firstUse = new Date().toLocaleString('id-ID');
+          try { localStorage.setItem('kp_first_use', firstUse); } catch (e) {}
+        }
+
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const modeApp = isStandalone ? 'PWA (Terinstal)' : 'Browser';
+        const ua = navigator.userAgent || '';
+        const platformName = /Android/i.test(ua) ? 'Android'
+          : /iPhone|iPad|iPod/i.test(ua) ? 'iOS'
+          : /Windows/i.test(ua) ? 'Windows'
+          : /Mac/i.test(ua) ? 'MacOS' : 'Lainnya';
+
         const payload = {
           waktu_lokal: new Date().toLocaleString('id-ID'),
+          pertama_kali_pakai: firstUse,
           device_id: getDeviceId(),
           nama_guru: namaGuru,
           madrasah: namaMadrasah,
@@ -997,6 +1012,8 @@ function doPost(e) {
           jumlah_buka_app: totalOpen,
           total_koreksi_ai: totalKoreksi,
           total_siswa_direkap: totalSimpan,
+          is_pwa: modeApp,
+          platform: platformName,
           detail: detailObj ? JSON.stringify(detailObj) : ''
         };
 
