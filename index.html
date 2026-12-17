@@ -89,6 +89,10 @@
         <button id="btnInstallApp" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-semibold px-2 py-1.5 rounded-lg shadow">
           Instal
         </button>
+        <a href="./soal-pintar/" class="bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow flex items-center gap-1 shrink-0 transition">
+          <span>✨</span>
+          <span>Buat Soal</span>
+        </a>
         <button onclick="openApiModal()" class="bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-blue-400/40 flex items-center gap-1.5">
           <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
           Pengaturan
@@ -1215,6 +1219,7 @@ function doPost(e) {
       updateActiveMapelKelasBadges();
       renderRekapList();
       restorePersistedWorkState();
+      checkIncomingSoalPintar();
 
       const lastTab = localStorage.getItem('kp_active_tab');
       if (lastTab && document.getElementById('tab-' + lastTab)) {
@@ -1993,6 +1998,50 @@ function doPost(e) {
           document.getElementById('hasilNoPesertaText').textContent = noPeserta ? ('No. Peserta: ' + noPeserta) : '';
           renderBatchSelector();
         }
+      }
+    }
+
+    // --- JEMBATAN OTOMATIS DARI SOALPINTAR AI ---
+    function checkIncomingSoalPintar() {
+      try {
+        const raw = localStorage.getItem('kp_incoming_soal_pintar');
+        if (!raw) return;
+        const payload = JSON.parse(raw);
+        localStorage.removeItem('kp_incoming_soal_pintar');
+
+        const pgArr = Array.isArray(payload.kunci_pg_array) ? payload.kunci_pg_array : [];
+        if (pgArr.length > 0) {
+          document.getElementById('pgTotalQuestions').value = String(pgArr.length);
+          if (payload.opsi_pg) {
+            document.getElementById('pgOptionsCount').value = String(payload.opsi_pg);
+          }
+          pgAnswerKey = {};
+          pgArr.forEach((k, idx) => {
+            const clean = String(k || '').toUpperCase().replace(/[^A-E]/g, '');
+            if (clean) pgAnswerKey[idx + 1] = clean[0];
+          });
+          renderPGKeyGrid();
+          simpanKunciPG(false);
+        }
+
+        const hasUraian = (payload.soal_uraian_text || payload.kunci_uraian_text);
+        if (hasUraian) {
+          if (payload.soal_uraian_text) document.getElementById('inputSoal').value = payload.soal_uraian_text;
+          if (payload.kunci_uraian_text) document.getElementById('inputKunci').value = payload.kunci_uraian_text;
+          if (pgArr.length > 0) document.getElementById('nomorTerakhirPG').value = String(pgArr.length);
+          simpanKunci(false);
+        }
+
+        switchTab('kunci');
+        if (pgArr.length > 0) setExamMode('PG', false);
+        else if (hasUraian) setExamMode('URAIAN', false);
+
+        const parts = [];
+        if (pgArr.length > 0) parts.push(pgArr.length + ' kunci PG');
+        if (payload.jumlah_uraian > 0) parts.push(payload.jumlah_uraian + ' soal Uraian');
+        showToast('Berhasil menerima ' + (parts.join(' & ') || 'paket soal') + ' dari SoalPintar AI!');
+      } catch (e) {
+        console.warn('Gagal memproses data SoalPintar AI:', e);
       }
     }
 
