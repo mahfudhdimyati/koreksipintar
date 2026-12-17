@@ -89,10 +89,6 @@
         <button id="btnInstallApp" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-semibold px-2 py-1.5 rounded-lg shadow">
           Instal
         </button>
-        <a href="./soal-pintar/" class="bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow flex items-center gap-1 shrink-0 transition">
-          <span>✨</span>
-          <span>Buat Soal</span>
-        </a>
         <button onclick="openApiModal()" class="bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-blue-400/40 flex items-center gap-1.5">
           <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
           Pengaturan
@@ -100,13 +96,16 @@
       </div>
     </div>
 
-<!-- MODE SWITCHER TERPADU (AGAR LAYAR HP TIDAK PENUH SESAK) -->
-    <div class="max-w-xl mx-auto mt-2 bg-blue-800/70 p-1 rounded-xl grid grid-cols-2 gap-1">
-      <button type="button" id="modeBtnPG" onclick="setExamMode('PG')" class="py-1.5 px-2 rounded-lg text-xs font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-indigo-700 shadow-xs">
-        <span>🔘 Mode LJK (PG) </span>
+    <!-- 3 MENU UTAMA SEJAJAR: BUAT SOAL | LJK (PG) | URAIAN / ESAI -->
+    <div class="max-w-xl mx-auto mt-2 bg-blue-800/70 p-1 rounded-xl grid grid-cols-3 gap-1">
+      <button type="button" id="modeBtnSoal" onclick="setExamMode('SOAL')" class="py-1.5 px-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 text-blue-100 hover:bg-blue-700/60 whitespace-nowrap">
+        <span>✨ Buat Soal</span>
       </button>
-      <button type="button" id="modeBtnUraian" onclick="setExamMode('URAIAN')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-blue-100 hover:bg-blue-700/60">
-        <span>✍️ Mode Uraian / Esai</span>
+      <button type="button" id="modeBtnPG" onclick="setExamMode('PG')" class="py-1.5 px-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold transition flex items-center justify-center gap-1 bg-white text-indigo-700 shadow-xs whitespace-nowrap">
+        <span>🔘 LJK (PG)</span>
+      </button>
+      <button type="button" id="modeBtnUraian" onclick="setExamMode('URAIAN')" class="py-1.5 px-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 text-blue-100 hover:bg-blue-700/60 whitespace-nowrap">
+        <span>✍️ Uraian</span>
       </button>
     </div>
   </header>
@@ -115,6 +114,11 @@
   <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg transition-opacity text-center max-w-[90vw]"></div>
 
   <!-- MAIN CONTAINER -->
+  <!-- CONTAINER IFRAME SOALPINTAR AI (TERINTEGRASI) -->
+  <div id="soalPintarContainer" class="hidden w-full">
+    <iframe id="soalPintarFrame" src="about:blank" data-src="./soal-pintar/" class="w-full border-0 bg-white" style="height: calc(100vh - 102px);"></iframe>
+  </div>
+
   <main class="max-w-xl mx-auto p-3.5 space-y-3.5">
 
     <!-- =================================================================== -->
@@ -1242,26 +1246,58 @@ function doPost(e) {
 
     // --- SWITCH MODE: URAIAN VS LJK PG (KLJ) ---
     function setExamMode(mode, notify = true) {
-      currentExamMode = mode === 'PG' ? 'PG' : 'URAIAN';
+      if (mode === 'SOAL') currentExamMode = 'SOAL';
+      else if (mode === 'PG') currentExamMode = 'PG';
+      else currentExamMode = 'URAIAN';
+
       try { localStorage.setItem('kp_exam_mode', currentExamMode); } catch (e) {}
 
+      const btnSoal = document.getElementById('modeBtnSoal');
       const btnUraian = document.getElementById('modeBtnUraian');
       const btnPG = document.getElementById('modeBtnPG');
+      const mainEl = document.querySelector('main');
+      const navEl = document.querySelector('nav');
+      const soalContainer = document.getElementById('soalPintarContainer');
+      const soalFrame = document.getElementById('soalPintarFrame');
+
       const panelUraian = document.getElementById('kunciPanelUraian');
       const panelPG = document.getElementById('kunciPanelPG');
       const scanBanner = document.getElementById('scanBannerBox');
       const btnKamera = document.getElementById('btnKameraUtama');
 
+      const inactiveClass = 'py-1.5 px-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 text-blue-100 hover:bg-blue-700/60 whitespace-nowrap';
+
+      if (currentExamMode === 'SOAL') {
+        btnSoal.className = 'py-1.5 px-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold transition flex items-center justify-center gap-1 bg-white text-emerald-700 shadow-xs whitespace-nowrap';
+        btnPG.className = inactiveClass;
+        btnUraian.className = inactiveClass;
+
+        mainEl.classList.add('hidden');
+        navEl.classList.add('hidden');
+        soalContainer.classList.remove('hidden');
+
+        if (soalFrame && soalFrame.getAttribute('src') === 'about:blank') {
+          soalFrame.setAttribute('src', soalFrame.dataset.src);
+        }
+        if (notify) showToast('Mode Buat Soal (SoalPintar AI) Aktif');
+        return;
+      }
+
+      mainEl.classList.remove('hidden');
+      navEl.classList.remove('hidden');
+      soalContainer.classList.add('hidden');
+      btnSoal.className = inactiveClass;
+
       if (currentExamMode === 'PG') {
-        btnPG.className = 'py-1.5 px-2 rounded-lg text-xs font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-indigo-700 shadow-xs';
-        btnUraian.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-blue-100 hover:bg-blue-700/60';
+        btnPG.className = 'py-1.5 px-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold transition flex items-center justify-center gap-1 bg-white text-indigo-700 shadow-xs whitespace-nowrap';
+        btnUraian.className = inactiveClass;
         panelUraian.classList.add('hidden');
         panelPG.classList.remove('hidden');
         scanBanner.className = 'bg-indigo-600 text-white rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2';
         btnKamera.className = 'w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] transition text-white py-4 px-4 rounded-2xl shadow-md flex items-center gap-3.5 text-left cursor-pointer';
       } else {
-        btnUraian.className = 'py-1.5 px-2 rounded-lg text-xs font-extrabold transition flex items-center justify-center gap-1.5 bg-white text-blue-700 shadow-xs';
-        btnPG.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 text-blue-100 hover:bg-blue-700/60';
+        btnUraian.className = 'py-1.5 px-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold transition flex items-center justify-center gap-1 bg-white text-blue-700 shadow-xs whitespace-nowrap';
+        btnPG.className = inactiveClass;
         panelPG.classList.add('hidden');
         panelUraian.classList.remove('hidden');
         scanBanner.className = 'bg-blue-600 text-white rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2';
