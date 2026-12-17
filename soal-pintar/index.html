@@ -52,11 +52,12 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <a href="../" class="bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-white/25 flex items-center gap-1.5 transition">
-          <span>←</span> <span>korekSIpintar</span>
-        </a>
-        <button onclick="openSettings()" class="bg-emerald-800 hover:bg-emerald-900 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-emerald-500 flex items-center gap-1.5 transition">
-          <span>🔑</span> <span id="apiStatusText">Atur API Key</span>
+        <span id="apiStatusBadge" class="bg-emerald-800/80 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium border border-emerald-500/60 flex items-center gap-1.5">
+          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+          <span id="apiStatusText">Cek API Key...</span>
+        </span>
+        <button onclick="openHfSettings()" class="bg-emerald-800 hover:bg-emerald-900 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium border border-emerald-500 flex items-center gap-1 transition" title="Opsional: Token Hugging Face untuk gambar realistis">
+          <span>🖼️</span> <span class="hidden sm:inline">Token Gambar</span>
         </button>
         <button onclick="exportToWord()" id="btnWord" class="hidden bg-sky-600 hover:bg-sky-700 text-white font-semibold px-3 py-1.5 rounded-lg text-xs sm:text-sm shadow transition">
           📄 Unduh Word (.doc)
@@ -292,31 +293,29 @@
     </section>
   </main>
 
-  <!-- MODAL PENGATURAN API KEY -->
+  <!-- MODAL OPSIONAL TOKEN GAMBAR (HUGGING FACE) -->
   <div id="modalSettings" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between border-b pb-3">
-        <h3 class="font-bold text-base text-slate-800">Pengaturan API Key</h3>
+        <h3 class="font-bold text-base text-slate-800">Pengaturan Gambar AI (Opsional)</h3>
         <button onclick="closeSettings()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
       </div>
       
       <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">1. Google Gemini API Key (Wajib)</label>
-          <input type="password" id="geminiKeyInput" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
-          <p class="text-slate-500 mt-1">Gratis di <a href="https://aistudio.google.com/apikey" target="_blank" class="text-emerald-600 underline font-semibold">Google AI Studio</a>. Sistem otomatis memakai <b>gemini-3.5-flash</b> dan beralih ke <b>gemini-3.5-flash-lite</b> jika kuota padat.</p>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-emerald-800">
+          <b>Gemini API Key:</b> Otomatis terhubung &amp; menggunakan kunci yang sama dari tombol <b>Pengaturan</b> di <b>korekSIpintar</b>. Tidak perlu diisi ulang.
         </div>
 
-        <div class="border-t pt-3">
-          <label class="block font-bold text-slate-700 mb-1">2. Hugging Face Token (Opsional — untuk Gambar AI Realistis)</label>
+        <div class="pt-1">
+          <label class="block font-bold text-slate-700 mb-1">Hugging Face Token (Opsional — untuk Gambar AI Realistis)</label>
           <input type="password" id="hfKeyInput" placeholder="hf_..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
           <p class="text-slate-500 mt-1">Jika dikosongkan, aplikasi otomatis menggunakan Gemini Imagen (jika didukung akun) atau Diagram Vektor SVG tajam.</p>
         </div>
       </div>
 
       <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeSettings()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
-        <button onclick="saveSettings()" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">Simpan Pengaturan</button>
+        <button onclick="closeSettings()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Tutup</button>
+        <button onclick="saveSettings()" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">Simpan Token</button>
       </div>
     </div>
   </div>
@@ -325,30 +324,44 @@
     let currentMode = 'bebas';
     let lastGeneratedData = null;
 
+    // BACA LANGSUNG 1 API KEY DARI KOREKSIPINTAR (kp_api_key)
+    function getUnifiedGeminiKey() {
+      return (localStorage.getItem('kp_api_key') || localStorage.getItem('sp_gemini_key') || '').trim();
+    }
+
     // INIT SETTINGS
     window.addEventListener('DOMContentLoaded', () => {
-      const gKey = localStorage.getItem('sp_gemini_key') || localStorage.getItem('kp_api_key') || '';
-      if (gKey && !localStorage.getItem('sp_gemini_key')) {
-        localStorage.setItem('sp_gemini_key', gKey);
-      }
       const hfKey = localStorage.getItem('sp_hf_key') || '';
-      
-      document.getElementById('geminiKeyInput').value = gKey;
-      document.getElementById('hfKeyInput').value = hfKey;
+      const hfInput = document.getElementById('hfKeyInput');
+      if (hfInput) hfInput.value = hfKey;
       updateApiBadge();
     });
 
+    // Perbarui status otomatis jika user mengubah API Key di halaman utama (korekSIpintar)
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'kp_api_key' || e.key === 'sp_gemini_key') {
+        updateApiBadge();
+      }
+    });
+
     function updateApiBadge() {
-      const gKey = localStorage.getItem('sp_gemini_key');
+      const gKey = getUnifiedGeminiKey();
       const badge = document.getElementById('apiStatusText');
-      if (gKey && gKey.trim().length > 10) {
-        badge.textContent = 'API Key Aktif';
+      const dot = document.getElementById('apiStatusDot');
+      if (gKey && gKey.length > 10) {
+        badge.textContent = 'API Aktif (Terhubung)';
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-300';
       } else {
-        badge.textContent = 'Atur API Key';
+        badge.textContent = 'API Belum Diisi';
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-300';
       }
     }
 
     function openSettings() {
+      document.getElementById('modalSettings').classList.remove('hidden');
+    }
+
+    function openHfSettings() {
       document.getElementById('modalSettings').classList.remove('hidden');
     }
 
@@ -357,12 +370,10 @@
     }
 
     function saveSettings() {
-      const newGKey = document.getElementById('geminiKeyInput').value.trim();
-      localStorage.setItem('sp_gemini_key', newGKey);
-      if (newGKey && !localStorage.getItem('kp_api_key')) {
-        localStorage.setItem('kp_api_key', newGKey);
+      const hfInput = document.getElementById('hfKeyInput');
+      if (hfInput) {
+        localStorage.setItem('sp_hf_key', hfInput.value.trim());
       }
-      localStorage.setItem('sp_hf_key', document.getElementById('hfKeyInput').value.trim());
       updateApiBadge();
       closeSettings();
     }
@@ -445,10 +456,9 @@
     async function handleGenerate(e) {
       e.preventDefault();
 
-      const apiKey = localStorage.getItem('sp_gemini_key');
+      const apiKey = getUnifiedGeminiKey();
       if (!apiKey) {
-        alert('Silakan masukkan Google Gemini API Key terlebih dahulu di menu Pengaturan.');
-        openSettings();
+        alert('Gemini API Key belum diisi. Silakan isi 1 kali di tombol "Pengaturan" pojok kanan atas korekSIpintar.');
         return;
       }
 
@@ -1185,7 +1195,11 @@ KELUARAN WAJIB FORMAT JSON MURNI (tanpa markdown backticks) dengan struktur pers
       };
 
       localStorage.setItem('kp_incoming_soal_pintar', JSON.stringify(payload));
-      window.location.href = '../';
+      if (window.parent && window.parent !== window && typeof window.parent.checkIncomingSoalPintar === 'function') {
+        window.parent.checkIncomingSoalPintar();
+      } else {
+        window.location.href = '../';
+      }
     }
 
     // UNDUH JSON TERSTRUKTUR (SIAP INTEGRASI KOREKSIPINTAR)
