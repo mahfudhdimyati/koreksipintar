@@ -315,6 +315,29 @@
     </div>
   </div>
 
+  <!-- MODAL APRESIASI & DUKUNGAN SAWERIA -->
+  <div id="saweriaSupportModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl text-center space-y-3.5 border border-amber-100">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-2xl">
+        ☕
+      </div>
+      <div class="space-y-1.5">
+        <h3 id="saweriaModalTitle" class="font-extrabold text-sm text-slate-800">Alhamdulillah, selesai!</h3>
+        <p id="saweriaModalDesc" class="text-xs text-slate-600 leading-relaxed">
+          Paket soal selesai dalam hitungan detik! Kalau aplikasi ini bantu hemat waktumu, boleh banget traktir kopi pengembang ☕
+        </p>
+      </div>
+      <div class="flex flex-col gap-2 pt-1">
+        <a href="https://saweria.co/mahfudhdimyati" target="_blank" rel="noopener noreferrer" onclick="closeSaweriaModal()" class="w-full inline-flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow transition">
+          <span>☕ Traktir Kopi via Saweria</span>
+        </a>
+        <button type="button" onclick="closeSaweriaModal()" class="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition">
+          Lain Kali, Terima Kasih
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let currentMode = 'bebas';
     let lastGeneratedData = null;
@@ -650,6 +673,7 @@ KELUARAN WAJIB FORMAT JSON MURNI (tanpa markdown backticks) dengan struktur pers
         const btnW = document.getElementById('btnWord');
         if (btnP) btnP.classList.remove('hidden');
         if (btnW) btnW.classList.remove('hidden');
+        showSaweriaModal('pembuatan paket soal');
 
       } catch (err) {
         console.error(err);
@@ -1165,6 +1189,7 @@ KELUARAN WAJIB FORMAT JSON MURNI (tanpa markdown backticks) dengan struktur pers
         a.download = 'Naskah-Soal-KisiKisi-Kunci.doc';
         a.click();
         URL.revokeObjectURL(url);
+        showSaweriaModal('unduh Word');
       } finally {
         btnWord.innerHTML = oldLabel;
         btnWord.disabled = false;
@@ -1217,6 +1242,22 @@ KELUARAN WAJIB FORMAT JSON MURNI (tanpa markdown backticks) dengan struktur pers
       a.download = 'paket-soal-koreksipintar.json';
       a.click();
       URL.revokeObjectURL(url);
+      showSaweriaModal('unduh JSON');
+    }
+
+    function showSaweriaModal(aksiLabel) {
+      const modal = document.getElementById('saweriaSupportModal');
+      const titleEl = document.getElementById('saweriaModalTitle');
+      const descEl = document.getElementById('saweriaModalDesc');
+      if (!modal || !titleEl || !descEl) return;
+      titleEl.textContent = 'Alhamdulillah, ' + (aksiLabel || 'proses') + ' berhasil!';
+      descEl.textContent = 'Paket soal selesai dalam hitungan detik! Kalau aplikasi ini bantu hemat waktumu, boleh banget traktir kopi pengembang ☕';
+      modal.classList.remove('hidden');
+    }
+
+    function closeSaweriaModal() {
+      const modal = document.getElementById('saweriaSupportModal');
+      if (modal) modal.classList.add('hidden');
     }
   </script>
 </body>
