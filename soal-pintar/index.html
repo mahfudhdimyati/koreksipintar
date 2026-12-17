@@ -1386,18 +1386,26 @@ KELUARAN WAJIB FORMAT JSON MURNI (tanpa markdown backticks) dengan struktur pers
 
         const caption = 'Assalamualaikum, ini naskah soal lengkap dengan kisi-kisi dan kunci jawaban (.docx) dari SoalPintar AI.';
 
-        // 1. Jika dibuka di HP/browser yang mendukung Web Share File (langsung kirim dokumen ke WA)
+        // 1. Coba Web Share API (langsung lampirkan dokumen ke WA di HP jika diizinkan browser/iframe)
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            title: 'Naskah Soal - SoalPintar AI',
-            text: caption
-          });
-          showSaweriaModal('bagikan ke WhatsApp');
-          return;
+          try {
+            await navigator.share({
+              files: [file],
+              title: 'Naskah Soal - SoalPintar AI',
+              text: caption
+            });
+            showSaweriaModal('bagikan ke WhatsApp');
+            return;
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') {
+              return; // Pengguna membatalkan sendiri
+            }
+            console.warn('Web Share diblokir/gagal, beralih ke fallback unduh + WA:', shareErr);
+          }
         }
 
-        // 2. Fallback untuk PC/laptop: unduh file .docx lalu buka WhatsApp Web
+        // 2. Fallback otomatis (jika di PC atau iframe memblokir Web Share / Permission denied):
+        //    Unduh file .docx lalu buka WhatsApp agar tinggal dilampirkan
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1406,10 +1414,10 @@ KELUARAN WAJIB FORMAT JSON MURNI (tanpa markdown backticks) dengan struktur pers
         URL.revokeObjectURL(url);
 
         window.open('https://wa.me/?text=' + encodeURIComponent(caption + ' (Lampirkan file ' + fileName + ' yang baru terunduh)'), '_blank');
-        showSaweriaModal('unduh & buka WhatsApp');
+        showSaweriaModal('unduh .docx & buka WhatsApp');
       } catch (err) {
         if (err && err.name !== 'AbortError') {
-          alert('Gagal membagikan ke WhatsApp: ' + err.message);
+          alert('Gagal menyiapkan file .docx: ' + err.message);
         }
       } finally {
         if (btnShare) {
