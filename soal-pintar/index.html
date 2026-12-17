@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SoalPintar AI — Generator Soal, Gambar & Kisi-Kisi</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
   <style>
     @media print {
       body { background: #fff !important; color: #000 !important; font-size: 11pt; }
@@ -194,6 +195,12 @@
             💡 <b>Mode Edit Langsung Aktif:</b> Klik teks soal/opsi mana saja di bawah untuk menyunting sebelum dicetak atau diunduh ke Word.
           </p>
           <div class="flex flex-wrap items-center gap-2">
+            <button id="btnWord" onclick="exportToWord()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition">
+              📄 Unduh .docx
+            </button>
+            <button id="btnShareWa" onclick="shareToWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition">
+              💬 Kirim ke WA
+            </button>
             <button onclick="sendToKoreksiPintar()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg shadow transition">
               🚀 Kirim Kunci ke korekSIpintar
             </button>
@@ -958,241 +965,457 @@ KELUARAN WAJIB FORMAT JSON MURNI (tanpa markdown backticks) dengan struktur pers
       return '';
     }
 
-    // EKSPOR KE WORD (.DOC) DENGAN TATA LETAK TABEL RAPI (IDENTIK PRATINJAU)
-    async function exportToWord() {
-      if (!lastGeneratedData) return;
+    // HELPER: KONVERSI DATA URL KE UINT8ARRAY UNTUK GAMBAR DOCX
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = dataUrl.split(',')[1];
+      const binaryStr = atob(base64);
+      const len = binaryStr.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryStr.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    // HELPER: BANGUN BLOB FILE .DOCX ASLI MENGGUNAKAN LIBRARY DOCX
+    async function generateDocxBlob() {
+      if (!lastGeneratedData) return null;
+      if (!window.docx) {
+        throw new Error('Library generator .docx belum selesai dimuat. Pastikan koneksi internet aktif.');
+      }
       syncEditedDataFromDom();
 
+      const {
+        Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+        WidthType, AlignmentType, BorderStyle, ImageRun, PageBreak, HeadingLevel,
+        VerticalAlign
+      } = window.docx;
+
+      const pgArr = lastGeneratedData.soal_pg || [];
+      const urArr = lastGeneratedData.soal_uraian || [];
+
+      const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+      const noBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder, insideHorizontal: noBorder, insideVertical: noBorder };
+      const thinBorder = { style: BorderStyle.SINGLE, size: 6, color: '000000' };
+      const tableBorders = { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder, insideHorizontal: thinBorder, insideVertical: thinBorder };
+
+      const children = [];
+
+      // 1. AREA KOP & IDENTITAS
+      children.push(
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 120 },
+          children: [
+            new TextRun({ text: '[ AREA KOP MADRASAH / SEKOLAH — SILAKAN ISI ATAU EDIT ]', bold: true, color: '666666', size: 19, font: 'Times New Roman' })
+          ]
+        }),
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: {
+            top: { style: BorderStyle.SINGLE, size: 12, color: '000000' },
+            bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000' },
+            left: noBorder, right: noBorder, insideHorizontal: noBorder, insideVertical: noBorder
+          },
+          rows: [
+            new TableRow({
+              children: [
+                new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: 'Mata Pelajaran : ........................', size: 21, font: 'Times New Roman' })] })] }),
+                new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: 'Hari / Tanggal : ........................', size: 21, font: 'Times New Roman' })] })] })
+              ]
+            }),
+            new TableRow({
+              children: [
+                new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: 'Kelas / Semester : ........................', size: 21, font: 'Times New Roman' })] })] }),
+                new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: 'Alokasi Waktu : ........................', size: 21, font: 'Times New Roman' })] })] })
+              ]
+            })
+          ]
+        })
+      );
+
+      // 2. BAGIAN I: PILIHAN GANDA
+      if (pgArr.length > 0) {
+        children.push(
+          new Paragraph({
+            spacing: { before: 240, after: 40 },
+            children: [new TextRun({ text: 'I. PILIHAN GANDA', bold: true, size: 22, font: 'Times New Roman' })]
+          }),
+          new Paragraph({
+            spacing: { after: 120 },
+            children: [new TextRun({ text: 'Pilihlah satu jawaban yang paling tepat!', italics: true, size: 21, font: 'Times New Roman' })]
+          })
+        );
+
+        for (const s of pgArr) {
+          const mediaParagraphs = await buildDocxMediaParagraphs(s, Paragraph, TextRun, ImageRun, AlignmentType);
+          const opsiEntries = Object.entries(s.opsi || {});
+          const opsiRows = [];
+          for (let i = 0; i < opsiEntries.length; i += 2) {
+            const [h1, t1] = opsiEntries[i];
+            const pair2 = opsiEntries[i + 1];
+            opsiRows.push(
+              new TableRow({
+                children: [
+                  new TableCell({
+                    width: { size: 50, type: WidthType.PERCENTAGE },
+                    borders: noBorders,
+                    children: [new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: `${h1}. `, bold: true, size: 21, font: 'Times New Roman' }), new TextRun({ text: t1, size: 21, font: 'Times New Roman' })] })]
+                  }),
+                  new TableCell({
+                    width: { size: 50, type: WidthType.PERCENTAGE },
+                    borders: noBorders,
+                    children: [new Paragraph({ spacing: { after: 40 }, children: pair2 ? [new TextRun({ text: `${pair2[0]}. `, bold: true, size: 21, font: 'Times New Roman' }), new TextRun({ text: pair2[1], size: 21, font: 'Times New Roman' })] : [] })]
+                  })
+                ]
+              })
+            );
+          }
+
+          children.push(
+            new Table({
+              width: { size: 100, type: WidthType.PERCENTAGE },
+              borders: noBorders,
+              rows: [
+                new TableRow({
+                  cantSplit: true,
+                  children: [
+                    new TableCell({
+                      width: { size: 6, type: WidthType.PERCENTAGE },
+                      borders: noBorders,
+                      verticalAlign: VerticalAlign.TOP,
+                      children: [new Paragraph({ children: [new TextRun({ text: `${s.nomor}.`, bold: true, size: 22, font: 'Times New Roman' })] })]
+                    }),
+                    new TableCell({
+                      width: { size: 94, type: WidthType.PERCENTAGE },
+                      borders: noBorders,
+                      children: [
+                        ...mediaParagraphs,
+                        new Paragraph({
+                          alignment: AlignmentType.JUSTIFIED,
+                          spacing: { after: 80 },
+                          children: [new TextRun({ text: s.pertanyaan || '', size: 22, font: 'Times New Roman' })]
+                        }),
+                        new Table({
+                          width: { size: 100, type: WidthType.PERCENTAGE },
+                          borders: noBorders,
+                          rows: opsiRows
+                        }),
+                        new Paragraph({ spacing: { after: 100 }, children: [] })
+                      ]
+                    })
+                  ]
+                })
+              ]
+            })
+          );
+        }
+      }
+
+      // 3. BAGIAN II: URAIAN
+      if (urArr.length > 0) {
+        children.push(
+          new Paragraph({
+            spacing: { before: 240, after: 40 },
+            children: [new TextRun({ text: 'II. URAIAN', bold: true, size: 22, font: 'Times New Roman' })]
+          }),
+          new Paragraph({
+            spacing: { after: 120 },
+            children: [new TextRun({ text: 'Jawablah pertanyaan-pertanyaan berikut dengan jelas dan tepat!', italics: true, size: 21, font: 'Times New Roman' })]
+          })
+        );
+
+        for (const s of urArr) {
+          const mediaParagraphs = await buildDocxMediaParagraphs(s, Paragraph, TextRun, ImageRun, AlignmentType);
+          children.push(
+            new Table({
+              width: { size: 100, type: WidthType.PERCENTAGE },
+              borders: noBorders,
+              rows: [
+                new TableRow({
+                  cantSplit: true,
+                  children: [
+                    new TableCell({
+                      width: { size: 6, type: WidthType.PERCENTAGE },
+                      borders: noBorders,
+                      verticalAlign: VerticalAlign.TOP,
+                      children: [new Paragraph({ children: [new TextRun({ text: `${s.nomor}.`, bold: true, size: 22, font: 'Times New Roman' })] })]
+                    }),
+                    new TableCell({
+                      width: { size: 94, type: WidthType.PERCENTAGE },
+                      borders: noBorders,
+                      children: [
+                        ...mediaParagraphs,
+                        new Paragraph({
+                          alignment: AlignmentType.JUSTIFIED,
+                          spacing: { after: 140 },
+                          children: [new TextRun({ text: s.pertanyaan || '', size: 22, font: 'Times New Roman' })]
+                        })
+                      ]
+                    })
+                  ]
+                })
+              ]
+            })
+          );
+        }
+      }
+
+      // 4. HALAMAN BARU: KISI-KISI PENULISAN SOAL
+      const kisiRows = [
+        new TableRow({
+          tableHeader: true,
+          children: [
+            new TableCell({ width: { size: 8, type: WidthType.PERCENTAGE }, shading: { fill: 'F1F5F9' }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'No', bold: true, size: 20, font: 'Times New Roman' })] })] }),
+            new TableCell({ width: { size: 14, type: WidthType.PERCENTAGE }, shading: { fill: 'F1F5F9' }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Bentuk', bold: true, size: 20, font: 'Times New Roman' })] })] }),
+            new TableCell({ width: { size: 64, type: WidthType.PERCENTAGE }, shading: { fill: 'F1F5F9' }, children: [new Paragraph({ children: [new TextRun({ text: 'Indikator Pencapaian / Kompetensi', bold: true, size: 20, font: 'Times New Roman' })] })] }),
+            new TableCell({ width: { size: 14, type: WidthType.PERCENTAGE }, shading: { fill: 'F1F5F9' }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Level', bold: true, size: 20, font: 'Times New Roman' })] })] })
+          ]
+        })
+      ];
+
+      pgArr.forEach(s => {
+        kisiRows.push(new TableRow({
+          children: [
+            new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(s.nomor), size: 20, font: 'Times New Roman' })] })] }),
+            new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'PG', size: 20, font: 'Times New Roman' })] })] }),
+            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: s.indikator || '-', size: 20, font: 'Times New Roman' })] })] }),
+            new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: s.level || '-', size: 20, font: 'Times New Roman' })] })] })
+          ]
+        }));
+      });
+
+      urArr.forEach(s => {
+        kisiRows.push(new TableRow({
+          children: [
+            new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(s.nomor), size: 20, font: 'Times New Roman' })] })] }),
+            new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Uraian', size: 20, font: 'Times New Roman' })] })] }),
+            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: s.indikator || '-', size: 20, font: 'Times New Roman' })] })] }),
+            new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: s.level || '-', size: 20, font: 'Times New Roman' })] })] })
+          ]
+        }));
+      });
+
+      children.push(
+        new Paragraph({ children: [new PageBreak()] }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 160 },
+          children: [new TextRun({ text: 'KISI-KISI PENULISAN SOAL', bold: true, size: 24, font: 'Times New Roman' })]
+        }),
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: tableBorders,
+          rows: kisiRows
+        })
+      );
+
+      // 5. HALAMAN BARU: KUNCI JAWABAN & PEDOMAN PENSKORAN
+      children.push(
+        new Paragraph({ children: [new PageBreak()] }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 160 },
+          children: [new TextRun({ text: 'KUNCI JAWABAN & PEDOMAN PENSKORAN', bold: true, size: 24, font: 'Times New Roman' })]
+        })
+      );
+
+      if (pgArr.length > 0) {
+        children.push(new Paragraph({
+          spacing: { after: 80 },
+          children: [new TextRun({ text: 'A. Kunci Jawaban Pilihan Ganda', bold: true, size: 21, font: 'Times New Roman' })]
+        }));
+        const kRows = [];
+        const cols = 10;
+        for (let i = 0; i < pgArr.length; i += cols) {
+          const rowCells = [];
+          for (let c = 0; c < cols; c++) {
+            const item = pgArr[i + c];
+            rowCells.push(new TableCell({
+              width: { size: 10, type: WidthType.PERCENTAGE },
+              children: [new Paragraph({
+                alignment: AlignmentType.CENTER,
+                children: item
+                  ? [new TextRun({ text: `${item.nomor}. `, bold: true, size: 19, font: 'Times New Roman' }), new TextRun({ text: item.kunci || '', size: 19, font: 'Times New Roman' })]
+                  : []
+              })]
+            }));
+          }
+          kRows.push(new TableRow({ children: rowCells }));
+        }
+        children.push(new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: tableBorders,
+          rows: kRows
+        }));
+      }
+
+      if (urArr.length > 0) {
+        children.push(new Paragraph({
+          spacing: { before: 180, after: 80 },
+          children: [new TextRun({ text: 'B. Kunci Jawaban & Rubrik Uraian', bold: true, size: 21, font: 'Times New Roman' })]
+        }));
+        const uRows = [
+          new TableRow({
+            tableHeader: true,
+            children: [
+              new TableCell({ width: { size: 8, type: WidthType.PERCENTAGE }, shading: { fill: 'F1F5F9' }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'No', bold: true, size: 20, font: 'Times New Roman' })] })] }),
+              new TableCell({ width: { size: 78, type: WidthType.PERCENTAGE }, shading: { fill: 'F1F5F9' }, children: [new Paragraph({ children: [new TextRun({ text: 'Kunci Jawaban & Kriteria Penskoran', bold: true, size: 20, font: 'Times New Roman' })] })] }),
+              new TableCell({ width: { size: 14, type: WidthType.PERCENTAGE }, shading: { fill: 'F1F5F9' }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Skor Maks', bold: true, size: 20, font: 'Times New Roman' })] })] })
+            ]
+          })
+        ];
+        urArr.forEach(s => {
+          uRows.push(new TableRow({
+            children: [
+              new TableCell({ verticalAlign: VerticalAlign.TOP, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(s.nomor), bold: true, size: 20, font: 'Times New Roman' })] })] }),
+              new TableCell({
+                children: [
+                  new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: 'Jawaban: ', bold: true, size: 20, font: 'Times New Roman' }), new TextRun({ text: s.kunci_uraian || '', size: 20, font: 'Times New Roman' })] }),
+                  new Paragraph({ children: [new TextRun({ text: `Rubrik: ${s.rubrik_skor || ''}`, italics: true, size: 19, color: '334155', font: 'Times New Roman' })] })
+                ]
+              }),
+              new TableCell({ verticalAlign: VerticalAlign.TOP, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(s.skor_maks || 4), bold: true, size: 20, font: 'Times New Roman' })] })] })
+            ]
+          }));
+        });
+        children.push(new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: tableBorders,
+          rows: uRows
+        }));
+      }
+
+      const doc = new Document({
+        sections: [{
+          properties: {
+            page: { margin: { top: 850, right: 850, bottom: 850, left: 850 } }
+          },
+          children
+        }]
+      });
+
+      return await Packer.toBlob(doc);
+    }
+
+    async function buildDocxMediaParagraphs(item, Paragraph, TextRun, ImageRun, AlignmentType) {
+      if (!item.has_image) return [];
+      let dataUrl = item.generated_image_url || null;
+      if (!dataUrl && item.svg_code && item.svg_code.includes('<svg')) {
+        dataUrl = await svgToPngDataUrl(item.svg_code);
+      }
+      if (dataUrl && dataUrl.startsWith('data:image/')) {
+        try {
+          const bytes = dataUrlToUint8Array(dataUrl);
+          return [
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 80 },
+              children: [
+                new ImageRun({
+                  data: bytes,
+                  transformation: { width: 280, height: 175 }
+                })
+              ]
+            })
+          ];
+        } catch (e) {
+          console.warn('Gagal menyisipkan gambar ke docx:', e);
+        }
+      }
+      if (item.image_prompt) {
+        return [
+          new Paragraph({
+            spacing: { after: 80 },
+            children: [
+              new TextRun({ text: `[Sisipkan Gambar: ${item.image_prompt}]`, italics: true, color: '555555', size: 19, font: 'Times New Roman' })
+            ]
+          })
+        ];
+      }
+      return [];
+    }
+
+    // EKSPOR KE WORD (.DOCX ASLI) — AMAN & RAPI DIBUKA DI HP / WHATSAPP
+    async function exportToWord() {
+      if (!lastGeneratedData) return;
       const btnWord = document.getElementById('btnWord');
-      const oldLabel = btnWord.innerHTML;
-      btnWord.innerHTML = '⏳ Menyiapkan Word...';
-      btnWord.disabled = true;
+      const oldLabel = btnWord ? btnWord.innerHTML : '';
+      if (btnWord) {
+        btnWord.innerHTML = '⏳ Membuat .docx...';
+        btnWord.disabled = true;
+      }
 
       try {
-        const pgArr = lastGeneratedData.soal_pg || [];
-        const urArr = lastGeneratedData.soal_uraian || [];
-
-        // 1. Susun Soal PG dengan Tabel 2 Kolom Sejajar (Nomor & Isi) + Tabel Opsi 2 Kolom
-        let pgSectionHtml = '';
-        if (pgArr.length > 0) {
-          pgSectionHtml += `<p style="font-weight:bold; text-transform:uppercase; margin: 12pt 0 2pt 0;">I. PILIHAN GANDA</p>`;
-          pgSectionHtml += `<p style="font-style:italic; margin: 0 0 8pt 0;">Pilihlah satu jawaban yang paling tepat!</p>`;
-          pgSectionHtml += `<table class="layout-table" width="100%" cellspacing="0" cellpadding="0">`;
-
-          for (const s of pgArr) {
-            const mediaWord = await buildWordMediaHtml(s);
-            const entries = Object.entries(s.opsi || {});
-            let opsiRows = '';
-            for (let i = 0; i < entries.length; i += 2) {
-              const [h1, t1] = entries[i];
-              const pair2 = entries[i + 1];
-              opsiRows += `
-                <tr>
-                  <td width="50%" valign="top" style="padding: 1.5pt 8pt 1.5pt 0;">${h1}. ${escapeHtml(t1)}</td>
-                  <td width="50%" valign="top" style="padding: 1.5pt 0 1.5pt 4pt;">${pair2 ? `${pair2[0]}. ${escapeHtml(pair2[1])}` : ''}</td>
-                </tr>
-              `;
-            }
-
-            pgSectionHtml += `
-              <tr style="page-break-inside: avoid;">
-                <td width="24" valign="top" style="font-weight:bold; padding: 3pt 4pt 8pt 0;">${s.nomor}.</td>
-                <td valign="top" style="padding: 3pt 0 8pt 0; text-align: justify;">
-                  ${mediaWord}
-                  <div style="margin-bottom: 4pt;">${escapeHtml(s.pertanyaan)}</div>
-                  <table class="layout-table" width="100%" cellspacing="0" cellpadding="0">
-                    ${opsiRows}
-                  </table>
-                </td>
-              </tr>
-            `;
-          }
-          pgSectionHtml += `</table>`;
-        }
-
-        // 2. Susun Soal Uraian dengan Tabel 2 Kolom Sejajar
-        let urSectionHtml = '';
-        if (urArr.length > 0) {
-          urSectionHtml += `<p style="font-weight:bold; text-transform:uppercase; margin: 14pt 0 2pt 0;">II. URAIAN</p>`;
-          urSectionHtml += `<p style="font-style:italic; margin: 0 0 8pt 0;">Jawablah pertanyaan-pertanyaan berikut dengan jelas dan tepat!</p>`;
-          urSectionHtml += `<table class="layout-table" width="100%" cellspacing="0" cellpadding="0">`;
-
-          for (const s of urArr) {
-            const mediaWord = await buildWordMediaHtml(s);
-            urSectionHtml += `
-              <tr style="page-break-inside: avoid;">
-                <td width="24" valign="top" style="font-weight:bold; padding: 3pt 4pt 10pt 0;">${s.nomor}.</td>
-                <td valign="top" style="padding: 3pt 0 10pt 0; text-align: justify;">
-                  ${mediaWord}
-                  <div>${escapeHtml(s.pertanyaan)}</div>
-                </td>
-              </tr>
-            `;
-          }
-          urSectionHtml += `</table>`;
-        }
-
-        // 3. Susun Halaman Kisi-Kisi
-        let kisiRows = '';
-        pgArr.forEach(s => {
-          kisiRows += `
-            <tr>
-              <td align="center">${s.nomor}</td>
-              <td align="center">PG</td>
-              <td>${escapeHtml(s.indikator || '-')}</td>
-              <td align="center">${escapeHtml(s.level || '-')}</td>
-            </tr>
-          `;
-        });
-        urArr.forEach(s => {
-          kisiRows += `
-            <tr>
-              <td align="center">${s.nomor}</td>
-              <td align="center">Uraian</td>
-              <td>${escapeHtml(s.indikator || '-')}</td>
-              <td align="center">${escapeHtml(s.level || '-')}</td>
-            </tr>
-          `;
-        });
-
-        const kisiSectionHtml = `
-          <br clear="all" style="page-break-before: always;" />
-          <p style="font-weight:bold; font-size:12pt; text-transform:uppercase; text-align:center; margin: 0 0 10pt 0;">KISI-KISI PENULISAN SOAL</p>
-          <table class="bordered-table" width="100%" cellspacing="0" cellpadding="5">
-            <thead>
-              <tr style="background-color: #f1f5f9;">
-                <th width="40" align="center">No</th>
-                <th width="70" align="center">Bentuk</th>
-                <th align="left">Indikator Pencapaian / Kompetensi</th>
-                <th width="65" align="center">Level</th>
-              </tr>
-            </thead>
-            <tbody>${kisiRows}</tbody>
-          </table>
-        `;
-
-        // 4. Susun Halaman Kunci Jawaban & Rubrik
-        let kunciPgGridHtml = '';
-        if (pgArr.length > 0) {
-          kunciPgGridHtml += `<p style="font-weight:bold; margin: 0 0 6pt 0;">A. Kunci Jawaban Pilihan Ganda</p>`;
-          kunciPgGridHtml += `<table class="bordered-table" width="100%" cellspacing="0" cellpadding="4">`;
-          const cols = 10;
-          for (let i = 0; i < pgArr.length; i += cols) {
-            kunciPgGridHtml += `<tr>`;
-            for (let c = 0; c < cols; c++) {
-              const item = pgArr[i + c];
-              kunciPgGridHtml += `<td width="10%" align="center">${item ? `<b>${item.nomor}.</b> ${escapeHtml(item.kunci)}` : ''}</td>`;
-            }
-            kunciPgGridHtml += `</tr>`;
-          }
-          kunciPgGridHtml += `</table><br/>`;
-        }
-
-        let kunciUrHtml = '';
-        if (urArr.length > 0) {
-          let urRows = '';
-          urArr.forEach(s => {
-            const kEl = document.querySelector(`[data-kunci-ur="${s.nomor}"]`);
-            const detailHtml = kEl ? kEl.innerHTML : `<b>Jawaban:</b> ${escapeHtml(s.kunci_uraian || '')}<br/><i>Rubrik: ${escapeHtml(s.rubrik_skor || '')}</i>`;
-            urRows += `
-              <tr>
-                <td align="center" valign="top"><b>${s.nomor}</b></td>
-                <td valign="top">${detailHtml}</td>
-                <td align="center" valign="top"><b>${s.skor_maks || 4}</b></td>
-              </tr>
-            `;
-          });
-          kunciUrHtml += `<p style="font-weight:bold; margin: 6pt 0 6pt 0;">B. Kunci Jawaban & Rubrik Uraian</p>`;
-          kunciUrHtml += `
-            <table class="bordered-table" width="100%" cellspacing="0" cellpadding="5">
-              <thead>
-                <tr style="background-color: #f1f5f9;">
-                  <th width="40" align="center">No</th>
-                  <th align="left">Kunci Jawaban & Kriteria Penskoran</th>
-                  <th width="65" align="center">Skor Maks</th>
-                </tr>
-              </thead>
-              <tbody>${urRows}</tbody>
-            </table>
-          `;
-        }
-
-        const kunciSectionHtml = `
-          <br clear="all" style="page-break-before: always;" />
-          <p style="font-weight:bold; font-size:12pt; text-transform:uppercase; text-align:center; margin: 0 0 10pt 0;">KUNCI JAWABAN & PEDOMAN PENSKORAN</p>
-          ${kunciPgGridHtml}
-          ${kunciUrHtml}
-        `;
-
-        // 5. Area Kop Kosong Siap Edit Guru
-        const kopHtml = `
-          <div style="border: 1px dashed #999; padding: 8pt; text-align: center; color: #666; font-size: 9.5pt; margin-bottom: 8pt;">
-            <b>[ AREA KOP MADRASAH / SEKOLAH — SILAKAN ISI ATAU TEMPEL KOP DI SINI ]</b>
-          </div>
-          <table width="100%" cellspacing="0" cellpadding="3" style="border-top: 2px solid #000; border-bottom: 1px solid #000; margin-bottom: 10pt; font-size: 10.5pt;">
-            <tr>
-              <td width="50%">Mata Pelajaran : ........................................</td>
-              <td width="50%">Hari / Tanggal : ........................................</td>
-            </tr>
-            <tr>
-              <td width="50%">Kelas / Semester : ........................................</td>
-              <td width="50%">Alokasi Waktu : ........................................</td>
-            </tr>
-          </table>
-        `;
-
-        const fullWordHtml = `
-          <html xmlns:o='urn:schemas-microsoft-com:office:office'
-                xmlns:w='urn:schemas-microsoft-com:office:word'
-                xmlns='http://www.w3.org/TR/REC-html40'>
-          <head>
-            <meta charset='utf-8'>
-            <title>Naskah Soal</title>
-            <!--[if gte mso 9]>
-            <xml>
-              <w:WordDocument>
-                <w:View>Print</w:View>
-                <w:Zoom>100</w:Zoom>
-                <w:DoNotOptimizeForBrowser/>
-              </w:WordDocument>
-            </xml>
-            <![endif]-->
-            <style>
-              @page Section1 {
-                size: 21.0cm 29.7cm;
-                margin: 1.8cm 1.8cm 1.8cm 1.8cm;
-              }
-              div.Section1 { page: Section1; }
-              body { font-family: 'Times New Roman', serif; font-size: 11pt; line-height: 1.25; color: #000; }
-              p { margin: 0; padding: 0; }
-              table.layout-table, table.layout-table td, table.layout-table th { border: none !important; }
-              table.bordered-table { border-collapse: collapse; width: 100%; font-size: 10pt; }
-              table.bordered-table th, table.bordered-table td { border: 1px solid #000; padding: 4pt 5pt; }
-            </style>
-          </head>
-          <body>
-            <div class="Section1">
-              ${kopHtml}
-              ${pgSectionHtml}
-              ${urSectionHtml}
-              ${kisiSectionHtml}
-              ${kunciSectionHtml}
-            </div>
-          </body>
-          </html>
-        `;
-
-        const blob = new Blob(['\ufeff', fullWordHtml], { type: 'application/msword' });
+        const blob = await generateDocxBlob();
+        if (!blob) return;
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'Naskah-Soal-KisiKisi-Kunci.doc';
+        a.download = 'Naskah-Soal-KisiKisi-Kunci.docx';
         a.click();
         URL.revokeObjectURL(url);
-        showSaweriaModal('unduh Word');
+        showSaweriaModal('unduh .docx');
+      } catch (err) {
+        alert('Gagal membuat file .docx: ' + err.message);
       } finally {
-        btnWord.innerHTML = oldLabel;
-        btnWord.disabled = false;
+        if (btnWord) {
+          btnWord.innerHTML = oldLabel;
+          btnWord.disabled = false;
+        }
+      }
+    }
+
+    // KIRIM / BAGIKAN FILE .DOCX LANGSUNG KE WHATSAPP
+    async function shareToWhatsApp() {
+      if (!lastGeneratedData) return;
+      const btnShare = document.getElementById('btnShareWa');
+      const oldLabel = btnShare ? btnShare.innerHTML : '';
+      if (btnShare) {
+        btnShare.innerHTML = '⏳ Menyiapkan...';
+        btnShare.disabled = true;
+      }
+
+      try {
+        const blob = await generateDocxBlob();
+        if (!blob) return;
+        const fileName = 'Naskah-Soal-KisiKisi-Kunci.docx';
+        const file = new File([blob], fileName, {
+          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        });
+
+        const caption = 'Assalamualaikum, ini naskah soal lengkap dengan kisi-kisi dan kunci jawaban (.docx) dari SoalPintar AI.';
+
+        // 1. Jika dibuka di HP/browser yang mendukung Web Share File (langsung kirim dokumen ke WA)
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'Naskah Soal - SoalPintar AI',
+            text: caption
+          });
+          showSaweriaModal('bagikan ke WhatsApp');
+          return;
+        }
+
+        // 2. Fallback untuk PC/laptop: unduh file .docx lalu buka WhatsApp Web
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        window.open('https://wa.me/?text=' + encodeURIComponent(caption + ' (Lampirkan file ' + fileName + ' yang baru terunduh)'), '_blank');
+        showSaweriaModal('unduh & buka WhatsApp');
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          alert('Gagal membagikan ke WhatsApp: ' + err.message);
+        }
+      } finally {
+        if (btnShare) {
+          btnShare.innerHTML = oldLabel;
+          btnShare.disabled = false;
+        }
       }
     }
 
