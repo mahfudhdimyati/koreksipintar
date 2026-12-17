@@ -44,28 +44,13 @@
   <!-- HEADER / NAVBAR -->
   <header class="bg-emerald-700 text-white shadow-md no-print sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="bg-white text-emerald-700 font-black px-2.5 py-1 rounded-lg text-lg tracking-tight">SP</div>
-        <div>
-          <h1 class="font-bold text-base sm:text-lg leading-tight">SoalPintar AI</h1>
-          <p class="text-[11px] text-emerald-100">Generator Soal Otomatis, Gambar AI & Kisi-Kisi (Standalone v1.0)</p>
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="apiStatusBadge" class="bg-emerald-800/80 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium border border-emerald-500/60 flex items-center gap-1.5">
-          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
-          <span id="apiStatusText">Cek API Key...</span>
-        </span>
-        <button onclick="openHfSettings()" class="bg-emerald-800 hover:bg-emerald-900 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium border border-emerald-500 flex items-center gap-1 transition" title="Opsional: Token Hugging Face untuk gambar realistis">
-          <span>🖼️</span> <span class="hidden sm:inline">Token Gambar</span>
-        </button>
-        <button onclick="exportToWord()" id="btnWord" class="hidden bg-sky-600 hover:bg-sky-700 text-white font-semibold px-3 py-1.5 rounded-lg text-xs sm:text-sm shadow transition">
-          📄 Unduh Word (.doc)
-        </button>
-        <button onclick="window.print()" id="btnPrint" class="hidden bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-3 py-1.5 rounded-lg text-xs sm:text-sm shadow transition">
-          🖨️ Cetak / PDF
-        </button>
-      </div>
+      <p class="text-xs sm:text-sm text-emerald-50 font-medium">
+        Silahkan isi token gambar untuk menghasilkan gambar realistis.
+      </p>
+      <button onclick="openHfSettings()" class="bg-emerald-800 hover:bg-emerald-900 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border border-emerald-400/70 flex items-center gap-2 shadow transition shrink-0">
+        <span>🖼️</span>
+        <span>Token Gambar</span>
+      </button>
     </div>
   </header>
 
@@ -294,22 +279,32 @@
   </main>
 
   <!-- MODAL OPSIONAL TOKEN GAMBAR (HUGGING FACE) -->
-  <div id="modalSettings" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+  <div id="modalSettings" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl my-auto">
       <div class="flex items-center justify-between border-b pb-3">
-        <h3 class="font-bold text-base text-slate-800">Pengaturan Gambar AI (Opsional)</h3>
+        <h3 class="font-bold text-base text-slate-800">Token Gambar (Opsional)</h3>
         <button onclick="closeSettings()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
       </div>
       
       <div class="space-y-3 text-xs">
-        <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-emerald-800">
-          <b>Gemini API Key:</b> Otomatis terhubung &amp; menggunakan kunci yang sama dari tombol <b>Pengaturan</b> di <b>korekSIpintar</b>. Tidak perlu diisi ulang.
+        <p class="text-slate-600 leading-relaxed">
+          Silahkan isi token gambar (<b>Hugging Face</b>) untuk menghasilkan gambar realistis pada soal. Jika dikosongkan, aplikasi tetap berjalan normal menggunakan Diagram Vektor SVG atau Gemini Imagen.
+        </p>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Token Gambar Hugging Face</label>
+          <input type="password" id="hfKeyInput" placeholder="hf_..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
 
-        <div class="pt-1">
-          <label class="block font-bold text-slate-700 mb-1">Hugging Face Token (Opsional — untuk Gambar AI Realistis)</label>
-          <input type="password" id="hfKeyInput" placeholder="hf_..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
-          <p class="text-slate-500 mt-1">Jika dikosongkan, aplikasi otomatis menggunakan Gemini Imagen (jika didukung akun) atau Diagram Vektor SVG tajam.</p>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5 text-slate-700">
+          <p class="font-bold text-emerald-900">Panduan Cara Mendapatkan Token (Gratis):</p>
+          <ol class="list-decimal list-inside space-y-1 leading-relaxed">
+            <li>Buka situs <a href="https://huggingface.co/join" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-bold underline">huggingface.co</a> lalu daftar akun gratis atau login.</li>
+            <li>Klik foto profil di pojok kanan atas, lalu pilih <b>Access Tokens</b> (atau buka <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-bold underline">huggingface.co/settings/tokens</a>).</li>
+            <li>Klik tombol <b>Create new token</b>.</li>
+            <li>Pilih tipe <b>Read</b>, beri nama bebas (misal: <i>SoalPintar</i>), lalu klik <b>Create token</b>.</li>
+            <li>Salin kode yang diawali <code>hf_...</code>, tempelkan ke kolom di atas, lalu klik <b>Simpan Token</b>.</li>
+          </ol>
         </div>
       </div>
 
@@ -348,6 +343,7 @@
       const gKey = getUnifiedGeminiKey();
       const badge = document.getElementById('apiStatusText');
       const dot = document.getElementById('apiStatusDot');
+      if (!badge) return;
       if (gKey && gKey.length > 10) {
         badge.textContent = 'API Aktif (Terhubung)';
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-300';
@@ -650,8 +646,10 @@ KELUARAN WAJIB FORMAT JSON MURNI (tanpa markdown backticks) dengan struktur pers
         setStatus(false);
         document.getElementById('emptyState').classList.add('hidden');
         document.getElementById('resultWrapper').classList.remove('hidden');
-        document.getElementById('btnPrint').classList.remove('hidden');
-        document.getElementById('btnWord').classList.remove('hidden');
+        const btnP = document.getElementById('btnPrint');
+        const btnW = document.getElementById('btnWord');
+        if (btnP) btnP.classList.remove('hidden');
+        if (btnW) btnW.classList.remove('hidden');
 
       } catch (err) {
         console.error(err);
